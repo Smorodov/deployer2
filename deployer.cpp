@@ -10,6 +10,7 @@
 #include <memory>
 #include <cwchar>
 #include <cctype>
+#include <regex>
 
 // Нормализация пути
 std::string normalizePath(const std::string& path) {
@@ -97,60 +98,53 @@ bool createDirectory(const std::string& path) {
     return false;
 }
 
-// Проверка начала строки (ОБЪЯВЛЯЕМ РАНЬШЕ)
+// Проверка начала строки
 bool startsWith(const std::string& str, const std::string& prefix) {
     if (str.length() < prefix.length()) return false;
     return str.substr(0, prefix.length()) == prefix;
 }
 
-// Извлечение метки времени из строки с тегом
-std::string extractMarkerTimestamp(const std::string& line) {
-    size_t start = line.find("<@DIR@");
-    if (start == std::string::npos) start = line.find("<@FILE@");
-    if (start == std::string::npos) return "";
-    
-    start += 6;
-    while (start < line.length() && line[start] == ' ') start++;
-    
-    std::string timestamp;
-    for (size_t i = start; i < line.length() && i < start + 14 && std::isdigit(line[i]); i++) {
-        timestamp += line[i];
-    }
-    
-    if (timestamp.length() == 14) return timestamp;
-    return "";
-}
+// Регулярное выражение для разбора команд (ОДИН РАЗ глобально)
+// Форматы:
+//   <@DIR@ 20260427160911 path
+//   <@DIR@20260427160911 path
+//   <@FILE@ 20260427160911 path
+//   <@FILE@20260427160911 path
+static std::regex commandRegex(
+    "^<@(DIR|FILE)@\\s*(\\d{14})\\s+(.*)$",
+    std::regex::ECMAScript
+);
 
-// Очистка пути из строки с тегом (пропуская маркер и метку)
-std::string cleanPathFromMarker(const std::string& str) {
-    if (str.empty()) return "";
+// Структура для хранения разобранной команды
+struct ParsedCommand {
+    std::string type;      // "DIR" или "FILE"
+    std::string timestamp; // 14 цифр
+    std::string path;      // путь к файлу/папке
+    bool valid;            // успешно ли разобрано
+};
+
+// Разбор строки команды с помощью регулярного выражения
+ParsedCommand parseCommandLine(const std::string& line) {
+    ParsedCommand result;
+    result.valid = false;
     
-    size_t pos = 0;
-    while (pos < str.length() && str[pos] == ' ') pos++;
-    
-    if (startsWith(str.substr(pos), "<@DIR@")) pos += 6;
-    else if (startsWith(str.substr(pos), "<@FILE@")) pos += 7;
-    
-    while (pos < str.length() && str[pos] == ' ') pos++;
-    
-    // пропускаем 14 цифр (метку времени)
-    for (int i = 0; i < 14 && pos + i < str.length() && std::isdigit(str[pos + i]); i++) {
-        // do nothing
+    std::smatch match;
+    if (std::regex_match(line, match, commandRegex)) {
+        if (match.size() >= 4) {
+            result.type = match[1].str();      // "DIR" или "FILE"
+            result.timestamp = match[2].str(); // 14 цифр
+            result.path = match[3].str();      // путь
+            result.valid = true;
+            
+            // Нормализуем путь (убираем лишние пробелы в конце)
+            size_t end = result.path.find_last_not_of(" \t\r\n");
+            if (end != std::string::npos) {
+                result.path = result.path.substr(0, end + 1);
+            }
+        }
     }
-    pos += 14;
-    while (pos < str.length() && str[pos] == ' ') pos++;
     
-    std::string rest = str.substr(pos);
-    
-    size_t start = rest.find_first_not_of(" \t\r\n");
-    if (start == std::string::npos) return "";
-    size_t end = rest.find_last_not_of(" \t\r\n");
-    if (start > end) return "";
-    
-    std::string clean = rest.substr(start, end - start + 1);
-    if (!clean.empty() && clean[0] == '-') return "";
-    
-    return clean;
+    return result;
 }
 
 bool createFile(const std::string& path, const std::vector<std::string>& content) {
@@ -220,8 +214,8 @@ int main(int argc, char* argv[]) {
     
     std::cout << "\n";
     std::cout << "============================================================\n";
-    std::cout << "                 D E P L O Y E R   v4.1                      \n";
-    std::cout << "             (Timestamp-based filtering)                     \n";
+    std::cout << "                 D E P L O Y E R   v4.2                      \n";
+    std::cout << "             (Regex-based parsing)                          \n";
     std::cout << "============================================================\n\n";
     
     std::cout << "Current directory: " << getCurrentDir() << "\n";
@@ -260,18 +254,24 @@ int main(int argc, char* argv[]) {
     
     std::cout << "Read " << lines.size() << " lines from script\n\n";
     
-    // ШАГ 1: Находим метку времени из первого тега
+    // ШАГ 1: Находим метку времени из первой команды с помощью regex
     std::string sessionTimestamp;
     for (const auto& l : lines) {
-        std::string ts = extractMarkerTimestamp(l);
-        if (!ts.empty()) {
-            sessionTimestamp = ts;
+        ParsedCommand cmd = parseCommandLine(l);
+        if (cmd.valid) {
+            sessionTimestamp = cmd.timestamp;
+            if (debugMode) {
+                std::cout << "Found first command: type=" << cmd.type 
+                          << ", ts=" << cmd.timestamp 
+                          << ", path=" << cmd.path << std::endl;
+            }
             break;
         }
     }
     
     if (sessionTimestamp.empty()) {
         std::cout << "ERROR: No valid timestamp markers found in script!" << std::endl;
+        std::cout << "Expected format: <@DIR@ YYYYMMDDHHMMSS path or <@FILE@ YYYYMMDDHHMMSS path" << std::endl;
         std::cout << "Press Enter to exit...";
         std::cin.get();
         return 1;
@@ -292,9 +292,6 @@ int main(int argc, char* argv[]) {
     std::string currentFilePath;
     std::vector<std::string> currentFileContent;
     
-    std::string dirPattern = "<@DIR@ " + sessionTimestamp + " ";
-    std::string filePattern = "<@FILE@ " + sessionTimestamp + " ";
-    
     for (size_t i = 0; i < lines.size(); i++) {
         std::string line = lines[i];
         
@@ -307,25 +304,27 @@ int main(int argc, char* argv[]) {
             continue;
         }
         
-        if (startsWith(line, dirPattern)) {
-            std::string dirPath = cleanPathFromMarker(line);
-            if (!dirPath.empty()) {
-                commands.push_back({"DIR", dirPath, {}});
-                if (debugMode) std::cout << "  [DIR] " << dirPath << std::endl;
-            }
-        }
-        else if (startsWith(line, filePattern)) {
+        // Пробуем разобрать как команду
+        ParsedCommand cmd = parseCommandLine(line);
+        
+        if (cmd.valid && cmd.timestamp == sessionTimestamp) {
+            // Если были внутри файла - закрываем его
             if (inFile && !currentFilePath.empty()) {
                 commands.push_back({"FILE", currentFilePath, currentFileContent});
                 currentFileContent.clear();
                 inFile = false;
+                if (debugMode) std::cout << "  [FILE END] " << currentFilePath << std::endl;
+                currentFilePath.clear();
             }
-            std::string filePath = cleanPathFromMarker(line);
-            if (!filePath.empty()) {
-                currentFilePath = filePath;
+            
+            if (cmd.type == "DIR") {
+                commands.push_back({"DIR", cmd.path, {}});
+                if (debugMode) std::cout << "  [DIR] " << cmd.path << std::endl;
+            } else if (cmd.type == "FILE") {
+                currentFilePath = cmd.path;
                 inFile = true;
                 currentFileContent.clear();
-                if (debugMode) std::cout << "  [FILE START] " << filePath << std::endl;
+                if (debugMode) std::cout << "  [FILE START] " << cmd.path << std::endl;
             }
         }
         else if (startsWith(line, "<@END@>")) {
