@@ -1,0 +1,119 @@
+========================================
+Генерация DPL-файла
+========================================
+Корень проекта: "e:\\projects\\deployre2"
+Выходной файл: "e:\\projects\\deployre2\\project.dpl.txt"
+----------------------------------------
+Исключаемые файлы:
+  - dpl_creator.exe (генератор)
+  - "project.dpl.txt" (выходной файл)
+  - Все бинарные файлы (*.exe, *.dll, *.a, etc.)
+----------------------------------------
+
+Первый проход: сканирование структуры проекта...
+Исключён: "build\\CMakeFiles\\4.3.1\\CompilerIdC\\a.exe"
+Исключён: "build\\CMakeFiles\\4.3.1\\CompilerIdCXX\\a.exe"
+Исключён: "build\\CMakeFiles\\deployer.dir\\deployer.cpp.obj"
+Исключён: "build\\CMakeFiles\\deployer.dir\\objects.a"
+Исключён: "build\\CMakeFiles\\dpl_creator.dir\\dpl_creator.cpp.obj"
+Исключён: "build\\CMakeFiles\\dpl_creator.dir\\objects.a"
+Исключён: "build\\deployer.exe"
+Исключён: "build\\dpl_creator.exe"
+Добавлен: "build.cmd"
+Добавлен: "build_log.txt"
+Добавлен: "CMakeLists.txt"
+Добавлен: "create.log"
+Добавлен: "deployer.cpp"
+Добавлен: "dplcreator.cfg"
+Добавлен: "dpl_creator.cpp"
+Добавлен: "manual.txt"
+Добавлен: "patch.dpl"
+Исключён: "project.dpl.txt"
+Добавлен: "run_patch.cmd"
+Добавлен: "test.cmd"
+Исключён: "tools\\deployer.exe"
+Исключён: "tools\\dpl_creator.exe"
+Добавлен: "пример.txt"
+
+Сканирование завершено. Найдено элементов: 70
+  - Директорий: 11
+  - Файлов: 59
+
+Запись DPL-файла...
+  DIR: "build"
+  FILE: "build\\CMakeCache.txt"
+  DIR: "build\\CMakeFiles"
+  DIR: "build\\CMakeFiles\\4.3.1"
+  FILE: "build\\CMakeFiles\\4.3.1\\CMakeCCompiler.cmake"
+  FILE: "build\\CMakeFiles\\4.3.1\\CMakeCXXCompiler.cmake"
+  FILE: "build\\CMakeFiles\\4.3.1\\CMakeRCCompiler.cmake"
+  FILE: "build\\CMakeFiles\\4.3.1\\CMakeSystem.cmake"
+  DIR: "build\\CMakeFiles\\4.3.1\\CompilerIdC"
+  FILE: "build\\CMakeFiles\\4.3.1\\CompilerIdC\\CMakeCCompilerId.c"
+  DIR: "build\\CMakeFiles\\4.3.1\\CompilerIdC\\tmp"
+  DIR: "build\\CMakeFiles\\4.3.1\\CompilerIdCXX"
+  FILE: "build\\CMakeFiles\\4.3.1\\CompilerIdCXX\\CMakeCXXCompilerId.cpp"
+  DIR: "build\\CMakeFiles\\4.3.1\\CompilerIdCXX\\tmp"
+  FILE: "build\\CMakeFiles\\cmake.check_cache"
+  FILE: "build\\CMakeFiles\\CMakeConfigureLog.yaml"
+  FILE: "build\\CMakeFiles\\CMakeDirectoryInformation.cmake"
+  DIR: "build\\CMakeFiles\\deployer.dir"
+  FILE: "build\\CMakeFiles\\deployer.dir\\build.make"
+  FILE: "build\\CMakeFiles\\deployer.dir\\cmake_clean.cmake"
+  FILE: "build\\CMakeFiles\\deployer.dir\\compiler_depend.internal"
+  FILE: "build\\CMakeFiles\\deployer.dir\\compiler_depend.make"
+  FILE: "build\\CMakeFiles\\deployer.dir\\compiler_depend.ts"
+  FILE: "build\\CMakeFiles\\deployer.dir\\depend.make"
+  FILE: "build\\CMakeFiles\\deployer.dir\\DependInfo.cmake"
+  FILE: "build\\CMakeFiles\\deployer.dir\\deployer.cpp.obj.d"
+  FILE: "build\\CMakeFiles\\deployer.dir\\flags.make"
+  FILE: "build\\CMakeFiles\\deployer.dir\\link.txt"
+  FILE: "build\\CMakeFiles\\deployer.dir\\linkLibs.rsp"
+  FILE: "build\\CMakeFiles\\deployer.dir\\objects1.rsp"
+  FILE: "build\\CMakeFiles\\deployer.dir\\progress.make"
+  DIR: "build\\CMakeFiles\\dpl_creator.dir"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\build.make"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\cmake_clean.cmake"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\compiler_depend.internal"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\compiler_depend.make"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\compiler_depend.ts"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\depend.make"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\DependInfo.cmake"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\dpl_creator.cpp.obj.d"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\flags.make"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\link.txt"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\linkLibs.rsp"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\objects1.rsp"
+  FILE: "build\\CMakeFiles\\dpl_creator.dir\\progress.make"
+  FILE: "build\\CMakeFiles\\InstallScripts.json"
+  FILE: "build\\CMakeFiles\\Makefile.cmake"
+  FILE: "build\\CMakeFiles\\Makefile2"
+  DIR: "build\\CMakeFiles\\pkgRedirects"
+  FILE: "build\\CMakeFiles\\progress.marks"
+  FILE: "build\\CMakeFiles\\TargetDirectories.txt"
+  FILE: "build\\cmake_install.cmake"
+  FILE: "build\\create.cmd"
+  FILE: "build\\Makefile"
+  FILE: "build.cmd"
+  FILE: "build_log.txt"
+  FILE: "CMakeLists.txt"
+  FILE: "create.log"
+  FILE: "deployer.cpp"
+  FILE: "dplcreator.cfg"
+  FILE: "dpl_creator.cpp"
+  FILE: "manual.txt"
+  FILE: "patch.dpl"
+  FILE: "run_patch.cmd"
+  FILE: "test.cmd"
+  DIR: "tools"
+  FILE: "tools\\create.cmd"
+  FILE: "tools\\dplcreator.cfg"
+  FILE: "tools\\dpl_specification.txt"
+  FILE: "пример.txt"
+
+========================================
+✓ DPL-файл успешно создан: project.dpl.txt
+✓ Всего элементов: 70
+  - Директорий: 11
+  - Файлов: 59
+========================================

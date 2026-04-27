@@ -1,0 +1,46 @@
+ECHO is off.
+-- ✓ std::filesystem найден
+-- Компилятор: GNU
+-- Версия: 15.2.0
+-- Режим: 
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: E:/projects/deployre2/build
+Change Dir: 'E:/projects/deployre2/build'
+
+Run Build Command(s): C:/msys64/mingw64/bin/cmake.exe -E env VERBOSE=1 C:/msys64/mingw64/bin/mingw32-make.exe -f Makefile -j4
+C:\msys64\mingw64\bin\cmake.exe -SE:\projects\deployre2 -BE:\projects\deployre2\build --check-build-system CMakeFiles\Makefile.cmake 0
+C:\msys64\mingw64\bin\cmake.exe -E cmake_progress_start E:\projects\deployre2\build\CMakeFiles E:\projects\deployre2\build\\CMakeFiles\progress.marks
+C:/msys64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\Makefile2 all
+mingw32-make[1]: Entering directory 'E:/projects/deployre2/build'
+C:/msys64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\deployer.dir\build.make CMakeFiles/deployer.dir/depend
+C:/msys64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\dpl_creator.dir\build.make CMakeFiles/dpl_creator.dir/depend
+mingw32-make[2]: Entering directory 'E:/projects/deployre2/build'
+C:\msys64\mingw64\bin\cmake.exe -E cmake_depends "MinGW Makefiles" E:\projects\deployre2 E:\projects\deployre2 E:\projects\deployre2\build E:\projects\deployre2\build E:\projects\deployre2\build\CMakeFiles\deployer.dir\DependInfo.cmake "--color=" deployer
+mingw32-make[2]: Entering directory 'E:/projects/deployre2/build'
+C:\msys64\mingw64\bin\cmake.exe -E cmake_depends "MinGW Makefiles" E:\projects\deployre2 E:\projects\deployre2 E:\projects\deployre2\build E:\projects\deployre2\build E:\projects\deployre2\build\CMakeFiles\dpl_creator.dir\DependInfo.cmake "--color=" dpl_creator
+Dependencies file "CMakeFiles/deployer.dir/deployer.cpp.obj.d" is newer than depends file "E:/projects/deployre2/build/CMakeFiles/deployer.dir/compiler_depend.internal".
+Consolidate compiler generated dependencies of target deployer
+Dependencies file "CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj.d" is newer than depends file "E:/projects/deployre2/build/CMakeFiles/dpl_creator.dir/compiler_depend.internal".
+Consolidate compiler generated dependencies of target dpl_creator
+mingw32-make[2]: Leaving directory 'E:/projects/deployre2/build'
+C:/msys64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\deployer.dir\build.make CMakeFiles/deployer.dir/build
+mingw32-make[2]: Leaving directory 'E:/projects/deployre2/build'
+C:/msys64/mingw64/bin/mingw32-make.exe  -f CMakeFiles\dpl_creator.dir\build.make CMakeFiles/dpl_creator.dir/build
+mingw32-make[2]: Entering directory 'E:/projects/deployre2/build'
+mingw32-make[2]: Nothing to be done for 'CMakeFiles/deployer.dir/build'.
+mingw32-make[2]: Leaving directory 'E:/projects/deployre2/build'
+mingw32-make[2]: Entering directory 'E:/projects/deployre2/build'
+[ 50%] Built target deployer
+[ 75%] Building CXX object CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj
+C:\msys64\mingw64\bin\c++.exe   -static-libgcc -static-libstdc++ -std=gnu++17 -std=c++17 -MD -MT CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj -MF CMakeFiles\dpl_creator.dir\dpl_creator.cpp.obj.d -o CMakeFiles\dpl_creator.dir\dpl_creator.cpp.obj -c E:\projects\deployre2\dpl_creator.cpp
+[100%] Linking CXX executable dpl_creator.exe
+C:\msys64\mingw64\bin\cmake.exe -E cmake_link_script CMakeFiles\dpl_creator.dir\link.txt --verbose=1
+C:\msys64\mingw64\bin\cmake.exe -E rm -f CMakeFiles\dpl_creator.dir/objects.a
+C:\msys64\mingw64\bin\ar.exe qc CMakeFiles\dpl_creator.dir/objects.a @CMakeFiles\dpl_creator.dir\objects1.rsp
+C:\msys64\mingw64\bin\c++.exe -static-libgcc -static-libstdc++ -Wl,--whole-archive CMakeFiles\dpl_creator.dir/objects.a -Wl,--no-whole-archive -o dpl_creator.exe -Wl,--out-implib,libdpl_creator.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\dpl_creator.dir\linkLibs.rsp
+mingw32-make[2]: Leaving directory 'E:/projects/deployre2/build'
+[100%] Built target dpl_creator
+mingw32-make[1]: Leaving directory 'E:/projects/deployre2/build'
+C:\msys64\mingw64\bin\cmake.exe -E cmake_progress_start E:\projects\deployre2\build\CMakeFiles 0
+
