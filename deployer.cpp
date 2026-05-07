@@ -10,17 +10,219 @@
 #include <memory>
 #include <cwchar>
 #include <cctype>
-#include <regex>
+#include <set>
 
 // Константы
-const size_t MAX_DIRECTORY_DEPTH = 100;
+const size_t MAX_DIRECTORY_DEPTH = 1000;
+const std::string FORBIDDEN_PATH_CHARS = "<>:\"|?*";
 
-// Нормализация пути с защитой от path traversal
+// Определение кодировки
+enum class FileEncoding {
+    UTF8,
+    UTF16LE,
+    UTF16BE,
+    ASCII
+};
+
+// Настройка консоли
+void setupConsole() {
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    // Не используем setlocale, чтобы не конфликтовать с C++ streams
+}
+
+// Конвертация UTF-8 ↔ wchar_t
+std::wstring utf8ToWide(const std::string& utf8) {
+    if (utf8.empty()) return L"";
+    int len = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, NULL, 0);
+    if (len <= 0) return L"";
+    if (len == 1) return L"";
+    std::wstring result(len - 1, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &result[0], len);
+    return result;
+}
+
+std::string wideToUtf8(const std::wstring& wide) {
+    if (wide.empty()) return "";
+    int len = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, NULL, 0, NULL, NULL);
+    if (len <= 0) return "";
+    std::string result(len - 1, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, &result[0], len, NULL, NULL);
+    return result;
+}
+
+// Определение кодировки по BOM
+FileEncoding detectEncoding(const std::string& filename) {
+    std::ifstream file(filename, std::ios::binary);
+    if (!file.is_open()) return FileEncoding::ASCII;
+    
+    unsigned char bom[3] = {0};
+    file.read(reinterpret_cast<char*>(bom), 3);
+    file.close();
+    
+    if (bom[0] == 0xEF && bom[1] == 0xBB && bom[2] == 0xBF) {
+        return FileEncoding::UTF8;
+    } else if (bom[0] == 0xFF && bom[1] == 0xFE) {
+        return FileEncoding::UTF16LE;
+    } else if (bom[0] == 0xFE && bom[1] == 0xFF) {
+        return FileEncoding::UTF16BE;
+    }
+    
+    return FileEncoding::ASCII;
+}
+
+// Чтение UTF-16LE файла
+std::vector<std::string> readUtf16LeFile(const std::string& filename, bool debug = false) {
+    std::ifstream file(filename, std::ios::binary);
+    if (!file.is_open()) return {};
+    
+    // Пропускаем BOM (FF FE)
+    file.seekg(2);
+    
+    // Читаем весь файл
+    std::vector<char> buffer((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    file.close();
+    
+    // Проверяем, что размер кратен 2 (UTF-16 символы)
+    if (buffer.size() % sizeof(wchar_t) != 0) {
+        if (debug) std::cout << "Warning: UTF-16 file has odd size, truncating" << std::endl;
+        buffer.resize(buffer.size() - (buffer.size() % sizeof(wchar_t)));
+    }
+    
+    if (buffer.empty()) return {};
+    
+    // Конвертируем в wstring
+    size_t wcharCount = buffer.size() / sizeof(wchar_t);
+    std::wstring wstr(wcharCount, L'\0');
+    memcpy(&wstr[0], buffer.data(), buffer.size());
+    
+    // Разбиваем на строки и конвертируем в UTF-8
+    std::vector<std::string> lines;
+    std::wstring currentLine;
+    
+    for (wchar_t ch : wstr) {
+        if (ch == L'\n') {
+            std::string utf8Line = wideToUtf8(currentLine);
+            if (!utf8Line.empty() && utf8Line.back() == '\r') {
+                utf8Line.pop_back();
+            }
+            lines.push_back(utf8Line);
+            currentLine.clear();
+        } else if (ch != L'\r') {
+            currentLine += ch;
+        }
+    }
+    
+    if (!currentLine.empty()) {
+        std::string utf8Line = wideToUtf8(currentLine);
+        if (!utf8Line.empty() && utf8Line.back() == '\r') {
+            utf8Line.pop_back();
+        }
+        lines.push_back(utf8Line);
+    }
+    
+    if (debug) std::cout << "Read UTF-16LE file, " << lines.size() << " lines" << std::endl;
+    return lines;
+}
+
+// Чтение UTF-8 файла с автоматическим пропуском BOM
+std::vector<std::string> readUtf8File(const std::string& filename, bool debug = false) {
+    std::ifstream file(filename, std::ios::binary);
+    if (!file.is_open()) return {};
+    
+    // Проверка BOM
+    unsigned char bom[3] = {0};
+    file.read(reinterpret_cast<char*>(bom), 3);
+    bool hasBOM = (file.gcount() == 3 && bom[0] == 0xEF && bom[1] == 0xBB && bom[2] == 0xBF);
+    
+    if (!hasBOM) {
+        file.clear();
+        file.seekg(0);
+    } else if (debug) {
+        std::cout << "UTF-8 BOM detected and skipped" << std::endl;
+    }
+    
+    // Чтение строк
+    std::vector<std::string> lines;
+    std::string line;
+    while (std::getline(file, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        lines.push_back(line);
+    }
+    
+    file.close();
+    if (debug) std::cout << "Read UTF-8 file, " << lines.size() << " lines" << std::endl;
+    return lines;
+}
+
+// Универсальное чтение файла
+std::vector<std::string> readScriptLines(const std::string& filename, bool debug = false) {
+    FileEncoding encoding = detectEncoding(filename);
+    
+    if (debug) {
+        std::cout << "Detected encoding: ";
+        switch (encoding) {
+            case FileEncoding::UTF8: std::cout << "UTF-8"; break;
+            case FileEncoding::UTF16LE: std::cout << "UTF-16LE"; break;
+            case FileEncoding::UTF16BE: std::cout << "UTF-16BE"; break;
+            default: std::cout << "ASCII"; break;
+        }
+        std::cout << std::endl;
+    }
+    
+    switch (encoding) {
+        case FileEncoding::UTF16LE:
+            return readUtf16LeFile(filename, debug);
+        case FileEncoding::UTF16BE:
+            std::cout << "ERROR: UTF-16BE not supported, please convert to UTF-8" << std::endl;
+            return {};
+        case FileEncoding::UTF8:
+        case FileEncoding::ASCII:
+        default:
+            return readUtf8File(filename, debug);
+    }
+}
+
+// Нормализация строки: убирает пробелы внутри маркеров <@ ... @>
+std::string normalizeMarkers(const std::string& line) {
+    std::string result;
+    bool inMarker = false;
+    
+    for (size_t i = 0; i < line.size(); i++) {
+        char c = line[i];
+        
+        if (c == '<') {
+            inMarker = true;
+            result += c;
+        } else if (c == '>' && inMarker) {
+            result += c;
+            inMarker = false;
+        } else if (inMarker && c == ' ') {
+            // Пропускаем пробелы внутри маркера
+            continue;
+        } else {
+            result += c;
+        }
+    }
+    
+    return result;
+}
+
+// Нормализация пути
 std::string normalizePath(const std::string& path) {
     std::string result = path;
     
+    if (result.find_first_of(FORBIDDEN_PATH_CHARS) != std::string::npos) {
+        std::cerr << "  [ERROR] Forbidden character in path: " << path << std::endl;
+        return "";
+    }
+    
     if (result.find("..") != std::string::npos) {
-        std::cerr << "  [ERROR] '..' not allowed in paths: " << path << std::endl;
+        if (result.find("%2e") != std::string::npos || result.find("%2E") != std::string::npos) {
+            std::cerr << "  [ERROR] Encoded path traversal: " << path << std::endl;
+            return "";
+        }
+        std::cerr << "  [ERROR] '..' not allowed: " << path << std::endl;
         return "";
     }
     
@@ -34,32 +236,16 @@ std::string normalizePath(const std::string& path) {
         result.erase(pos, 1);
     }
     
-    return result;
-}
-
-// Настройка консоли для UTF-8
-void setupConsole() {
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
-    setlocale(LC_ALL, "Russian_Russia.65001");
-}
-
-// Конвертация UTF-8 ↔ wchar_t
-std::wstring utf8ToWide(const std::string& utf8) {
-    if (utf8.empty()) return L"";
-    int len = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, NULL, 0);
-    if (len <= 0) return L"";
-    std::wstring result(len - 1, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &result[0], len);
-    return result;
-}
-
-std::string wideToUtf8(const std::wstring& wide) {
-    if (wide.empty()) return "";
-    int len = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, NULL, 0, NULL, NULL);
-    if (len <= 0) return "";
-    std::string result(len - 1, '\0');
-    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, &result[0], len, NULL, NULL);
+    while (!result.empty() && result.back() == '/') {
+        result.pop_back();
+    }
+    
+    // Проверка на слишком длинный путь
+    if (result.length() > 260) {
+        std::cerr << "  [ERROR] Path too long (>260 chars): " << result << std::endl;
+        return "";
+    }
+    
     return result;
 }
 
@@ -84,42 +270,44 @@ bool createDirectory(const std::string& path) {
     
     std::cout << "  [DIR] Creating: " << normPath << std::endl;
     
+    // Безопасное создание иерархии директорий
     size_t pos = 0;
     std::string currentPath;
-    while ((pos = normPath.find_first_of("/\\", pos + 1)) != std::string::npos) {
-        currentPath = normPath.substr(0, pos);
-        if (!directoryExists(currentPath)) {
-            std::wstring wcurrent = utf8ToWide(currentPath);
-            CreateDirectoryW(wcurrent.c_str(), NULL);
+    bool success = true;
+    
+    while (pos < normPath.length()) {
+        pos = normPath.find_first_of("/\\", pos);
+        if (pos == std::string::npos) {
+            currentPath = normPath;
+        } else {
+            currentPath = normPath.substr(0, pos);
+            pos++; // Переходим к следующему символу после разделителя
         }
+        
+        if (!currentPath.empty() && !directoryExists(currentPath)) {
+            std::wstring wcurrent = utf8ToWide(currentPath);
+            if (!CreateDirectoryW(wcurrent.c_str(), NULL)) {
+                DWORD error = GetLastError();
+                if (error != ERROR_ALREADY_EXISTS) {
+                    std::cout << "  [DIR] FAILED - error: " << error << std::endl;
+                    success = false;
+                    break;
+                }
+            }
+        }
+        
+        if (pos >= normPath.length() || pos == std::string::npos) break;
     }
     
-    std::wstring wpath = utf8ToWide(normPath);
-    if (CreateDirectoryW(wpath.c_str(), NULL)) {
-        std::cout << "  [DIR] OK - created" << std::endl;
+    if (success) {
+        std::cout << "  [DIR] OK" << std::endl;
         return true;
     }
     
-    DWORD error = GetLastError();
-    if (error == ERROR_ALREADY_EXISTS) {
-        std::cout << "  [DIR] OK - already exists" << std::endl;
-        return true;
-    }
-    
-    std::cout << "  [DIR] FAILED - error: " << error << std::endl;
     return false;
 }
 
-bool startsWith(const std::string& str, const std::string& prefix) {
-    if (str.length() < prefix.length()) return false;
-    return str.substr(0, prefix.length()) == prefix;
-}
-
-static const std::regex commandRegex(
-    "^<@(DIR|FILE)@\\s*(\\d{14})\\s+(.*)$",
-    std::regex::ECMAScript
-);
-
+// Парсинг командной строки (с очисткой маркеров от пробелов)
 struct ParsedCommand {
     std::string type;
     std::string timestamp;
@@ -131,207 +319,75 @@ ParsedCommand parseCommandLine(const std::string& line) {
     ParsedCommand result;
     result.valid = false;
     
-    std::string trimmed = line;
-    size_t start = trimmed.find_first_not_of(" \t\r\n");
-    if (start != std::string::npos) {
-        trimmed = trimmed.substr(start);
+    // Очищаем маркеры от случайных пробелов
+    std::string cleaned = normalizeMarkers(line);
+    
+    // Пропускаем возможный BOM
+    size_t start = 0;
+    if (cleaned.size() >= 3 && 
+        static_cast<unsigned char>(cleaned[0]) == 0xEF &&
+        static_cast<unsigned char>(cleaned[1]) == 0xBB &&
+        static_cast<unsigned char>(cleaned[2]) == 0xBF) {
+        start = 3;
+    }
+    
+    // Пропускаем ведущие пробелы
+    while (start < cleaned.size() && (cleaned[start] == ' ' || cleaned[start] == '\t')) {
+        start++;
+    }
+    
+    if (start >= cleaned.size() || cleaned[start] != '<') {
+        return result;
+    }
+    
+    const std::string l = cleaned.substr(start);
+    
+    // Определяем тип команды
+    if (l.size() >= 6 && l.substr(0, 6) == "<@DIR@") {
+        result.type = "DIR";
+    } else if (l.size() >= 7 && l.substr(0, 7) == "<@FILE@") {
+        result.type = "FILE";
     } else {
         return result;
     }
     
-    std::smatch match;
-    if (std::regex_match(trimmed, match, commandRegex)) {
-        if (match.size() >= 4) {
-            result.type = match[1].str();
-            result.timestamp = match[2].str();
-            result.path = match[3].str();
-            result.valid = true;
-            
-            size_t end = result.path.find_last_not_of(" \t\r\n");
-            if (end != std::string::npos) {
-                result.path = result.path.substr(0, end + 1);
-            }
+    size_t pos = (result.type == "DIR") ? 6 : 7;
+    
+    // Пропускаем пробелы после маркера
+    while (pos < l.size() && (l[pos] == ' ' || l[pos] == '\t')) {
+        pos++;
+    }
+    
+    // Извлекаем timestamp
+    if (pos + 14 > l.size()) return result;
+    std::string ts = l.substr(pos, 14);
+    for (char c : ts) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) return result;
+    }
+    result.timestamp = ts;
+    pos += 14;
+    
+    // Пропускаем пробелы перед путём
+    while (pos < l.size() && (l[pos] == ' ' || l[pos] == '\t')) {
+        pos++;
+    }
+    
+    // Путь — всё до конца строки
+    if (pos < l.size()) {
+        result.path = l.substr(pos);
+        while (!result.path.empty() && 
+               (result.path.back() == ' ' || result.path.back() == '\t' || result.path.back() == '\r')) {
+            result.path.pop_back();
         }
+        result.valid = true;
     }
     
     return result;
 }
 
-// Определение кодировки файла
-enum class FileEncoding {
-    UTF8,
-    UTF16LE,
-    UTF16BE,
-    ASCII
-};
-
-// Определение кодировки по BOM
-FileEncoding detectEncoding(const std::string& filename) {
-    std::ifstream file(filename, std::ios::binary);
-    if (!file.is_open()) {
-        return FileEncoding::ASCII;
-    }
-    
-    unsigned char bom[3] = {0};
-    file.read(reinterpret_cast<char*>(bom), 3);
-    file.close();
-    
-    if (bom[0] == 0xEF && bom[1] == 0xBB && bom[2] == 0xBF) {
-        return FileEncoding::UTF8;
-    } else if (bom[0] == 0xFF && bom[1] == 0xFE) {
-        return FileEncoding::UTF16LE;
-    } else if (bom[0] == 0xFE && bom[1] == 0xFF) {
-        return FileEncoding::UTF16BE;
-    }
-    
-    return FileEncoding::ASCII;
-}
-
-// Чтение UTF-16LE файла
-std::vector<std::string> readUtf16LeFile(const std::string& filename, bool debug = false) {
-    std::ifstream file(filename, std::ios::binary);
-    if (!file.is_open()) {
-        return {};
-    }
-    
-    // Пропускаем BOM
-    file.seekg(2); // Пропускаем FF FE
-    
-    // Читаем весь файл как wchar_t
-    std::vector<char> buffer((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-    file.close();
-    
-    size_t wcharCount = buffer.size() / sizeof(wchar_t);
-    std::wstring wstr(wcharCount, L'\0');
-    memcpy(&wstr[0], buffer.data(), buffer.size());
-    
-    // Конвертируем в UTF-8 строки
-    std::vector<std::string> lines;
-    std::wstring currentLine;
-    
-    for (wchar_t ch : wstr) {
-        if (ch == L'\n') {
-            // Конвертируем wide line в UTF-8
-            std::string utf8Line = wideToUtf8(currentLine);
-            // Удаляем \r если есть
-            if (!utf8Line.empty() && utf8Line.back() == '\r') {
-                utf8Line.pop_back();
-            }
-            lines.push_back(utf8Line);
-            currentLine.clear();
-        } else if (ch != L'\r') {
-            currentLine += ch;
-        }
-    }
-    
-    // Добавляем последнюю строку если есть
-    if (!currentLine.empty()) {
-        std::string utf8Line = wideToUtf8(currentLine);
-        if (!utf8Line.empty() && utf8Line.back() == '\r') {
-            utf8Line.pop_back();
-        }
-        lines.push_back(utf8Line);
-    }
-    
-    if (debug) {
-        std::cout << "Read UTF-16LE file, " << lines.size() << " lines" << std::endl;
-        std::cout << "First 5 lines:\n";
-        for (size_t i = 0; i < std::min((size_t)5, lines.size()); i++) {
-            std::string preview = lines[i];
-            if (preview.length() > 80) preview = preview.substr(0, 80) + "...";
-            std::cout << "  Line " << (i+1) << ": \"" << preview << "\"" << std::endl;
-        }
-    }
-    
-    return lines;
-}
-
-// Чтение UTF-8 файла
-std::vector<std::string> readUtf8File(const std::string& filename, bool debug = false) {
-    std::ifstream file(filename, std::ios::binary);
-    if (!file.is_open()) {
-        return {};
-    }
-    
-    // Проверка BOM
-    char bom[3];
-    file.read(bom, 3);
-    bool hasBOM = (file.gcount() == 3 && 
-                   (unsigned char)bom[0] == 0xEF &&
-                   (unsigned char)bom[1] == 0xBB &&
-                   (unsigned char)bom[2] == 0xBF);
-    
-    if (!hasBOM) {
-        file.seekg(0);
-    } else if (debug) {
-        std::cout << "UTF-8 BOM detected and skipped" << std::endl;
-    }
-    
-    // Чтение строк
-    std::vector<std::string> lines;
-    std::string line;
-    bool isFirstLine = true;
-    
-    while (std::getline(file, line)) {
-        if (isFirstLine && hasBOM && line.length() >= 3) {
-            if ((unsigned char)line[0] == 0xEF &&
-                (unsigned char)line[1] == 0xBB &&
-                (unsigned char)line[2] == 0xBF) {
-                line = line.substr(3);
-                if (debug) std::cout << "Removed BOM from first line" << std::endl;
-            }
-        }
-        isFirstLine = false;
-        
-        if (!line.empty() && line.back() == '\r') {
-            line.pop_back();
-        }
-        
-        lines.push_back(line);
-    }
-    
-    file.close();
-    
-    if (debug) {
-        std::cout << "Read UTF-8 file, " << lines.size() << " lines" << std::endl;
-        std::cout << "First 5 lines:\n";
-        for (size_t i = 0; i < std::min((size_t)5, lines.size()); i++) {
-            std::string preview = lines[i];
-            if (preview.length() > 80) preview = preview.substr(0, 80) + "...";
-            std::cout << "  Line " << (i+1) << ": \"" << preview << "\"" << std::endl;
-        }
-    }
-    
-    return lines;
-}
-
-// Универсальное чтение файла с автоматическим определением кодировки
-std::vector<std::string> readScriptLines(const std::string& filename, bool debug = false) {
-    FileEncoding encoding = detectEncoding(filename);
-    
-    if (debug) {
-        std::cout << "Detected encoding: ";
-        switch (encoding) {
-            case FileEncoding::UTF8: std::cout << "UTF-8"; break;
-            case FileEncoding::UTF16LE: std::cout << "UTF-16LE"; break;
-            case FileEncoding::UTF16BE: std::cout << "UTF-16BE"; break;
-            default: std::cout << "ASCII"; break;
-        }
-        std::cout << std::endl;
-    }
-    
-    switch (encoding) {
-        case FileEncoding::UTF16LE:
-            return readUtf16LeFile(filename, debug);
-        case FileEncoding::UTF16BE:
-            // UTF-16BE пока не поддерживаем, но можно добавить при необходимости
-            std::cout << "ERROR: UTF-16BE encoding is not supported yet" << std::endl;
-            return {};
-        case FileEncoding::UTF8:
-        case FileEncoding::ASCII:
-        default:
-            return readUtf8File(filename, debug);
-    }
+bool startsWith(const std::string& str, const std::string& prefix) {
+    if (str.length() < prefix.length()) return false;
+    return str.substr(0, prefix.length()) == prefix;
 }
 
 bool createFile(const std::string& path, const std::vector<std::string>& content) {
@@ -348,19 +404,17 @@ bool createFile(const std::string& path, const std::vector<std::string>& content
         }
     }
     
+    std::string fullContent;
+    for (size_t i = 0; i < content.size(); i++) {
+        fullContent += content[i];
+        if (i < content.size() - 1) fullContent += "\n";
+    }
+    
     std::wstring wpath = utf8ToWide(normPath);
     HANDLE hFile = CreateFileW(wpath.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
     if (hFile == INVALID_HANDLE_VALUE) {
         std::cout << "  [FILE] FAILED - CreateFile error: " << GetLastError() << std::endl;
         return false;
-    }
-    
-    std::string fullContent;
-    for (size_t i = 0; i < content.size(); i++) {
-        fullContent += content[i];
-        if (i < content.size() - 1) {
-            fullContent += "\n";
-        }
     }
     
     DWORD bytesWritten;
@@ -376,64 +430,13 @@ bool createFile(const std::string& path, const std::vector<std::string>& content
     return false;
 }
 
-void showDirectoryContents(const std::string& rootDir, int maxDepth = MAX_DIRECTORY_DEPTH) {
-    struct DirEntry {
-        std::string path;
-        int depth;
-    };
-    
-    std::vector<DirEntry> stack;
-    stack.push_back({rootDir, 0});
-    
-    while (!stack.empty()) {
-        DirEntry current = stack.back();
-        stack.pop_back();
-        
-        if (current.depth > maxDepth) {
-            std::cout << std::string(current.depth * 2, ' ') << "  [MAX DEPTH REACHED]\n";
-            continue;
-        }
-        
-        std::string indent(current.depth * 2, ' ');
-        std::string searchPath = current.path.empty() ? "*" : current.path + "/*";
-        std::wstring wsearchPath = utf8ToWide(searchPath);
-        
-        WIN32_FIND_DATAW findData;
-        HANDLE hFind = FindFirstFileW(wsearchPath.c_str(), &findData);
-        
-        if (hFind != INVALID_HANDLE_VALUE) {
-            std::vector<std::pair<std::string, std::string>> directories;
-            
-            do {
-                std::string name = wideToUtf8(findData.cFileName);
-                if (name != "." && name != "..") {
-                    if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                        std::cout << indent << "  [DIR]  " << name << "\n";
-                        std::string fullPath = current.path.empty() ? name : current.path + "/" + name;
-                        directories.push_back({name, fullPath});
-                    } else {
-                        std::cout << indent << "  [FILE] " << name 
-                                 << " (" << findData.nFileSizeLow << " bytes)\n";
-                    }
-                }
-            } while (FindNextFileW(hFind, &findData));
-            FindClose(hFind);
-            
-            for (auto it = directories.rbegin(); it != directories.rend(); ++it) {
-                stack.push_back({it->second, current.depth + 1});
-            }
-        }
-    }
-}
-
 int main(int argc, char* argv[]) {
-    // Настройка консоли
     setupConsole();
     
     std::cout << "\n";
     std::cout << "============================================================\n";
-    std::cout << "                 D E P L O Y E R   v4.7                      \n";
-    std::cout << "           (Added UTF-16 support)                           \n";
+    std::cout << "                 D E P L O Y E R   v5.2                      \n";
+    std::cout << "      (UTF-8/UTF-16 support, BOM-proof, smart parser)       \n";
     std::cout << "============================================================\n\n";
     
     std::cout << "Current directory: " << getCurrentDir() << "\n";
@@ -466,22 +469,11 @@ int main(int argc, char* argv[]) {
     
     // Поиск первой команды
     std::string sessionTimestamp;
-    int firstCommandLine = -1;
-    
-    for (size_t i = 0; i < lines.size(); i++) {
-        const std::string& l = lines[i];
+    for (const auto& l : lines) {
         if (l.empty()) continue;
-        
         ParsedCommand cmd = parseCommandLine(l);
         if (cmd.valid) {
             sessionTimestamp = cmd.timestamp;
-            firstCommandLine = i + 1;
-            if (debugMode) {
-                std::cout << "Found first command at line " << firstCommandLine 
-                          << ": type=" << cmd.type 
-                          << ", ts=" << cmd.timestamp 
-                          << ", path=" << cmd.path << std::endl;
-            }
             break;
         }
     }
@@ -489,16 +481,16 @@ int main(int argc, char* argv[]) {
     if (sessionTimestamp.empty()) {
         std::cout << "ERROR: No valid timestamp markers found in script!" << std::endl;
         std::cout << "Expected format: <@DIR@ YYYYMMDDHHMMSS path or <@FILE@ YYYYMMDDHHMMSS path" << std::endl;
-        
-        // Вывод первой непустой строки для диагностики
-        std::cout << "\nDiagnostic info:" << std::endl;
+        std::cout << "\nDiagnostic info (first 5 non-empty lines):" << std::endl;
+        int shown = 0;
         for (const auto& l : lines) {
-            if (!l.empty()) {
-                std::cout << "First non-empty line: \"" << l << "\"" << std::endl;
-                break;
+            if (!l.empty() && shown < 5) {
+                std::string preview = l;
+                if (preview.size() > 80) preview = preview.substr(0, 80) + "...";
+                std::cout << "  Line: \"" << preview << "\"" << std::endl;
+                shown++;
             }
         }
-        
         std::cout << "\nPress Enter to exit...";
         std::cin.get();
         return 1;
@@ -507,23 +499,14 @@ int main(int argc, char* argv[]) {
     std::cout << "Session timestamp: " << sessionTimestamp << std::endl;
     std::cout << "Processing only commands with this timestamp\n\n";
     
-    struct Command {
-        std::string type;
-        std::string path;
-        std::vector<std::string> content;
-    };
+    struct Command { std::string type; std::string path; std::vector<std::string> content; };
     std::vector<Command> commands;
-    
     bool inFile = false;
     std::string currentFilePath;
     std::vector<std::string> currentFileContent;
     
-    for (size_t i = 0; i < lines.size(); i++) {
-        std::string line = lines[i];
-        
-        if (line.empty() && !inFile) {
-            continue;
-        }
+    for (const auto& line : lines) {
+        if (line.empty() && !inFile) continue;
         
         ParsedCommand cmd = parseCommandLine(line);
         
@@ -544,17 +527,15 @@ int main(int argc, char* argv[]) {
                 currentFileContent.clear();
                 if (debugMode) std::cout << "  [FILE START] " << cmd.path << std::endl;
             }
-        }
-        else if (startsWith(line, "<@END@>")) {
+        } else if (startsWith(line, "<@END@>") || startsWith(normalizeMarkers(line), "<@END@>")) {
             if (inFile && !currentFilePath.empty()) {
                 commands.push_back({"FILE", currentFilePath, currentFileContent});
-                if (debugMode) std::cout << "  [FILE END via END tag] " << currentFilePath << std::endl;
+                if (debugMode) std::cout << "  [FILE END] " << currentFilePath << std::endl;
                 currentFileContent.clear();
                 inFile = false;
                 currentFilePath.clear();
             }
-        }
-        else if (inFile) {
+        } else if (inFile) {
             currentFileContent.push_back(line);
         }
     }
@@ -564,25 +545,79 @@ int main(int argc, char* argv[]) {
     }
     
     std::cout << "Commands found: " << commands.size() << std::endl;
+    std::cout << "\n============================================================\n";
+    std::cout << "                 EXECUTING COMMANDS                         \n";
+    std::cout << "============================================================\n\n";
     
     int dirCount = 0, fileCount = 0;
+    std::vector<std::string> createdDirs;
+    std::vector<std::string> createdFiles;
+    std::vector<std::string> failedDirs;
+    std::vector<std::string> failedFiles;
+    
     for (const auto& cmd : commands) {
         if (cmd.type == "DIR") {
-            if (createDirectory(cmd.path)) dirCount++;
+            if (createDirectory(cmd.path)) {
+                dirCount++;
+                createdDirs.push_back(cmd.path);
+            } else {
+                failedDirs.push_back(cmd.path);
+            }
         } else if (cmd.type == "FILE") {
-            if (createFile(cmd.path, cmd.content)) fileCount++;
+            if (createFile(cmd.path, cmd.content)) {
+                fileCount++;
+                createdFiles.push_back(cmd.path);
+            } else {
+                failedFiles.push_back(cmd.path);
+            }
         }
     }
     
-    std::cout << "\n----------------------------------------\n";
-    std::cout << "\nFINAL RESULTS:\n";
-    std::cout << "  Directories created: " << dirCount << "\n";
-    std::cout << "  Files created: " << fileCount << "\n";
+    std::cout << "\n============================================================\n";
+    std::cout << "                    SUMMARY REPORT                          \n";
+    std::cout << "============================================================\n\n";
     
-    std::cout << "\nComplete directory structure:\n";
-    std::cout << "----------------------------------------\n";
-    showDirectoryContents("");
-    std::cout << "----------------------------------------\n";
+    std::cout << "STATISTICS:\n";
+    std::cout << "  Directories: " << dirCount << " created, " << failedDirs.size() << " failed\n";
+    std::cout << "  Files:       " << fileCount << " created, " << failedFiles.size() << " failed\n\n";
+    
+    if (!createdDirs.empty()) {
+        std::cout << "CREATED DIRECTORIES (" << createdDirs.size() << "):\n";
+        for (const auto& dir : createdDirs) {
+            std::cout << "  - " << dir << "\n";
+        }
+        std::cout << "\n";
+    }
+    
+    if (!createdFiles.empty()) {
+        std::cout << "CREATED FILES (" << createdFiles.size() << "):\n";
+        for (const auto& file : createdFiles) {
+            std::cout << "  - " << file << "\n";
+        }
+        std::cout << "\n";
+    }
+    
+    if (!failedDirs.empty()) {
+        std::cout << "FAILED DIRECTORIES (" << failedDirs.size() << "):\n";
+        for (const auto& dir : failedDirs) {
+            std::cout << "  - " << dir << "\n";
+        }
+        std::cout << "\n";
+    }
+    
+    if (!failedFiles.empty()) {
+        std::cout << "FAILED FILES (" << failedFiles.size() << "):\n";
+        for (const auto& file : failedFiles) {
+            std::cout << "  - " << file << "\n";
+        }
+        std::cout << "\n";
+    }
+    
+    if (dirCount > 0 || fileCount > 0) {
+        std::cout << "DEPLOYMENT COMPLETED: " << (failedDirs.empty() && failedFiles.empty() ? "SUCCESS" : "PARTIAL") << "\n";
+    } else {
+        std::cout << "DEPLOYMENT COMPLETED: NOTHING WAS CREATED\n";
+    }
     
     std::cout << "\nPress Enter to exit...";
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
