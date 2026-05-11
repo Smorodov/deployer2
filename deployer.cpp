@@ -212,6 +212,11 @@ std::string normalizeMarkers(const std::string& line) {
 std::string normalizePath(const std::string& path) {
     std::string result = path;
     
+    // Удаляем ведущий слеш в начале пути
+    while (!result.empty() && (result.front() == '/' || result.front() == '\\')) {
+        result.erase(0, 1);
+    }
+    
     if (result.find_first_of(FORBIDDEN_PATH_CHARS) != std::string::npos) {
         std::cerr << "  [ERROR] Forbidden character in path: " << path << std::endl;
         return "";

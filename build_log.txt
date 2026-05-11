@@ -3,7 +3,7 @@ ECHO is off.
 -- Компилятор: GNU
 -- Версия: 16.1.0
 -- Режим: 
--- Configuring done (0.2s)
+-- Configuring done (0.3s)
 -- Generating done (0.1s)
 -- Build files have been written to: E:/projects/deployre2/build
 Change Dir: 'E:/projects/deployre2/build'
