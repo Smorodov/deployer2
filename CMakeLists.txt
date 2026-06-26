@@ -27,6 +27,7 @@ HAVE_FILESYSTEM
 if(HAVE_FILESYSTEM)
     add_executable(deployer deployer.cpp)
     add_executable(dpl_creator dpl_creator.cpp)
+target_include_directories(deployer PRIVATE "diff-match-patch-cpp-stl")
     
     # Для разных компиляторов разные флаги линковки
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")

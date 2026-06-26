@@ -1,6 +1,11 @@
-git init
-
 @echo off
+chcp 65001 >nul
+title pushing
+
+
+::git init
+
+
 
 
 git add .

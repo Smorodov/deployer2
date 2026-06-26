@@ -1,0 +1,3 @@
+First line
+Replaced last occurrence
+Last line

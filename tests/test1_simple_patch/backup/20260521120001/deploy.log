@@ -1,0 +1,7 @@
+=== DEPLOYMENT SESSION: 20260521120001 ===
+Working directory: e:\projects\deployre3\tests\test1_simple_patch
+Script: test.dpl
+
+[CREATED] test.txt
+[BACKUP] test.txt
+[PATCHED] test.txt

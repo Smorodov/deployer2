@@ -1,7 +1,0 @@
-# Test Subfolder
-
-This file is in a subdirectory.
-
-- Item 1
-- Item 2
-- Item 3

@@ -1,0 +1,24 @@
+<@ Test 8: UTF-8 content with Russian text @>
+<@ Session timestamp: 20260521120008 @>
+
+<@FILE@ 20260521120008 hello.txt>
+Hello World
+Привет Мир
+こんにちは世界
+<@ENDFILE@ 20260521120008>
+
+<@PATCH@ 20260521120008 hello.txt>
+SEARCH:
+Hello World
+OCCURRENCE: 1
+REPLACE:
+Goodbye World
+<@ENDPATCH@ 20260521120008>
+
+<@PATCH@ 20260521120008 hello.txt>
+SEARCH:
+Привет Мир
+OCCURRENCE: 1
+REPLACE:
+Пока Мир
+<@ENDPATCH@ 20260521120008>

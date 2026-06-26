@@ -1,0 +1,97 @@
+[5/8] TEST 5: ALL and LAST occurrences 
+TEST 5: ALL and LAST occurrences
+
+============================================================
+                 D E P L O Y E R   v7.0                      
+   (DPL v4.0: Regex Parser, PATCH support)                  
+   (Backup system, Log protocol, Syntax validation)         
+   (Search modes: EXACT, IGNORE_WS, FUZZY)                   
+============================================================
+
+Current directory: e:\projects\deployre3\tests\test5_all_and_last
+Code page: 65001
+Locale: LC_COLLATE=C;LC_CTYPE=Russian_Russia.utf8;LC_MONETARY=C;LC_NUMERIC=C;LC_TIME=C
+
+Script file: test.dpl
+Debug mode: OFF
+Strict mode: OFF
+
+Read 30 lines from script
+
+Session timestamp: 20260521120005
+Processing only commands with this timestamp
+
+
+============================================================
+                 VALIDATING SCRIPT SYNTAX                    
+============================================================
+
+  ✓ Script syntax is VALID
+  ✓ All tags are properly paired
+  ✓ All timestamps match session
+
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+Commands found: 2 (DIR/FILE)
+Patches found: 2 (PATCH)
+
+============================================================
+                 EXECUTING COMMANDS                         
+============================================================
+
+--- STEP 1: Creating directories ---
+
+
+--- STEP 2: Creating files ---
+
+  [FILE] Creating: test.txt
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [FILE] SUCCESS - wrote 59 bytes
+  [FILE] Creating: test2.txt
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [FILE] SUCCESS - wrote 32 bytes
+
+--- STEP 3: Applying patches ---
+
+  [PATCH] Processing: test.txt
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [BACKUP] Saved: backup/20260521120005/test.txt
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [PATCH] SUCCESS
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [PATCH] Processing: test2.txt
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [BACKUP] Saved: backup/20260521120005/test2.txt
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+  [PATCH] SUCCESS
+  [DIR] Creating: backup/20260521120005
+  [DIR] OK
+
+============================================================
+                    SUMMARY REPORT                          
+============================================================
+
+STATISTICS:
+  Directories: 0 created, 0 failed
+  Files:       2 created, 0 failed
+  Patches:     2 applied, 0 failed
+  Backups:     2 files saved to backup/20260521120005/
+
+CREATED FILES (2):
+  - test.txt
+  - test2.txt
+
+BACKUP LOCATION: backup/20260521120005/
+LOG FILE: backup/20260521120005/deploy.log
+To restore: copy files from backup folder to original locations
+
+DEPLOYMENT COMPLETED: SUCCESS
+PASSED
+PASSED 

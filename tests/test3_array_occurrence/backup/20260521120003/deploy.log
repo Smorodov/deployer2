@@ -1,0 +1,7 @@
+=== DEPLOYMENT SESSION: 20260521120003 ===
+Working directory: e:\projects\deployre3\tests\test3_array_occurrence
+Script: test.dpl
+
+[CREATED] test.txt
+[BACKUP] test.txt
+[PATCHED] test.txt

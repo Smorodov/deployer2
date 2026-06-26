@@ -1,0 +1,17 @@
+<@ Test 2: Replace second occurrence @>
+<@ Session timestamp: 20260521120002 @>
+
+<@FILE@ 20260521120002 test.txt>
+Line 1: Hello World
+Line 2: Hello World
+Line 3: Hello World
+Line 4: Hello World
+<@ENDFILE@ 20260521120002>
+
+<@PATCH@ 20260521120002 test.txt>
+SEARCH:
+Line 2: Hello World
+OCCURRENCE: 1
+REPLACE:
+Line 2: Goodbye World
+<@ENDPATCH@ 20260521120002>

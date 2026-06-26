@@ -1,0 +1,16 @@
+<@ Test 1: Simple patch - replace single occurrence @>
+<@ Session timestamp: 20260521120001 @>
+
+<@FILE@ 20260521120001 test.txt>
+Hello World
+This is a test file
+Goodbye World
+<@ENDFILE@ 20260521120001>
+
+<@PATCH@ 20260521120001 test.txt>
+SEARCH:
+Goodbye World
+OCCURRENCE: 1
+REPLACE:
+Hello Again World
+<@ENDPATCH@ 20260521120001>

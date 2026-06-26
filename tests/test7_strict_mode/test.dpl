@@ -1,0 +1,10 @@
+<@ Test 7: Missing file error with strict mode @>
+<@ Session timestamp: 20260521120007 @>
+
+<@PATCH@ 20260521120007 nonexistent.txt>
+SEARCH:
+something
+OCCURRENCE: 1
+REPLACE:
+nothing
+<@ENDPATCH@ 20260521120007>

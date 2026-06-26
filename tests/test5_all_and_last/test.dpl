@@ -1,0 +1,30 @@
+<@ Test 5: ALL and LAST occurrences @>
+<@ Session timestamp: 20260521120005 @>
+
+<@FILE@ 20260521120005 test.txt>
+Line 1: Hello World
+Line 2: Hello World
+Line 3: Hello World
+<@ENDFILE@ 20260521120005>
+
+<@PATCH@ 20260521120005 test.txt>
+SEARCH:
+Hello World
+OCCURRENCE: ALL
+REPLACE:
+Goodbye World
+<@ENDPATCH@ 20260521120005>
+
+<@FILE@ 20260521120005 test2.txt>
+First line
+Middle line
+Last line
+<@ENDFILE@ 20260521120005>
+
+<@PATCH@ 20260521120005 test2.txt>
+SEARCH:
+Middle line
+OCCURRENCE: LAST
+REPLACE:
+Replaced last occurrence
+<@ENDPATCH@ 20260521120005>
