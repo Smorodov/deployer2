@@ -19,9 +19,13 @@
 #include <unistd.h>
 #endif
 
-#define DPL_CREATOR_VERSION "4.1"
+#include <nlohmann/json.hpp>
+#include "filescanner.hpp"
+
+#define DPL_CREATOR_VERSION "5.1"
 
 namespace fs = std::filesystem;
+using json = nlohmann::json;
 
 struct FileEntry {
     fs::path path;
@@ -37,10 +41,16 @@ std::string getTimestamp() {
     return std::string(buffer);
 }
 
-// Функция нормализации пути: \ -> / и tolower
+// Функция нормализации пути: \ -> /
 std::string normalizePath(const std::string& path) {
     std::string result = path;
     std::replace(result.begin(), result.end(), '\\', '/');
+    return result;
+}
+
+// Для сравнения путей без учёта регистра (только для поиска)
+std::string normalizePathLower(const std::string& path) {
+    std::string result = normalizePath(path);
     std::transform(result.begin(), result.end(), result.begin(), ::tolower);
     return result;
 }
@@ -53,130 +63,217 @@ private:
     
     std::string outputFileName = "project.dpl";
     bool includeHidden = false;
-    bool includeAllFiles = true;
+    bool debugMode = false;
     
-    std::set<std::string> includeExtensions;
-    std::set<std::string> excludeExtensions = {
-        ".log", ".tmp", ".bak", ".swp", ".swo"
+    std::vector<std::string> patterns = {"**/*"};  // массив паттернов
+    
+    std::set<std::string> excludeFiles = {
+        "*.log", "*.tmp", "*.bak", "*.swp", "*.swo", "*.obj", "*.o", "*.exe", "*.dll"
     };
     
-    std::set<std::string> ignoreDirs = {
+    std::set<std::string> excludeDirs = {
         ".git", ".svn", ".vs", ".vscode", "node_modules",
-        "build", "debug", "release", "x64", "x86", "bin", "obj", "packages"
+        "build", "debug", "release", "x64", "x86", "bin", "obj", "packages",
+        "__pycache__", ".cache", "dist", "out"
     };
     
-    std::set<std::string> ignoreFiles = {
-        "thumbs.db", ".ds_store", "desktop.ini"
-    };
+    fs::path rootPath;
     
-    bool isBinaryFile(const fs::path& filePath) {
-        std::string ext = filePath.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+    void parseConfig(const std::string& configPath) {
+        std::cout << "\n========================================" << std::endl;
+        std::cout << "ЗАГРУЗКА КОНФИГУРАЦИИ (JSON)" << std::endl;
+        std::cout << "========================================" << std::endl;
+        std::cout << "Переданный путь: \"" << configPath << "\"" << std::endl;
         
-        std::ifstream file(filePath, std::ios::binary);
-        if (!file.is_open()) return true;
-        
-        char buffer[1024];
-        file.read(buffer, sizeof(buffer));
-        std::streamsize bytesRead = file.gcount();
-        
-        for (std::streamsize i = 0; i < bytesRead; ++i) {
-            if (buffer[i] == '\0') return true;
+        fs::path cfgAbsolute;
+        if (fs::path(configPath).is_absolute()) {
+            cfgAbsolute = fs::path(configPath);
+        } else {
+            cfgAbsolute = fs::current_path() / configPath;
         }
-        return false;
-    }
-    
-    // Проверяет, находится ли путь в игнорируемой папке
-    bool hasIgnoredDirectory(const std::string& pathStr) {
-        std::string path = normalizePath(pathStr);
         
-        // Разбиваем путь на компоненты
-        std::stringstream ss(path);
-        std::string segment;
+        std::cout << "Абсолютный путь: \"" << cfgAbsolute.u8string() << "\"" << std::endl;
+        std::cout << "----------------------------------------" << std::endl;
         
-        while (std::getline(ss, segment, '/')) {
-            for (const auto& ignoreDir : ignoreDirs) {
-                if (segment == ignoreDir) {
-                    return true;
+        if (!fs::exists(cfgAbsolute)) {
+            std::cout << "❌ Файл НЕ СУЩЕСТВУЕТ!" << std::endl;
+            std::cout << "Использую настройки по умолчанию" << std::endl;
+            std::cout << "========================================" << std::endl;
+            return;
+        }
+        
+        std::cout << "✅ Файл существует (" << fs::file_size(cfgAbsolute) << " байт)" << std::endl;
+        
+        // Читаем JSON-файл
+        std::ifstream file(cfgAbsolute);
+        if (!file.is_open()) {
+            std::cout << "❌ Ошибка открытия файла!" << std::endl;
+            std::cout << "========================================" << std::endl;
+            return;
+        }
+        
+        json config;
+        try {
+            file >> config;
+        } catch (const json::parse_error& e) {
+            std::cout << "❌ Ошибка парсинга JSON: " << e.what() << std::endl;
+            std::cout << "========================================" << std::endl;
+            return;
+        }
+        
+        // Читаем секцию general
+        if (config.contains("general")) {
+            auto& general = config["general"];
+            
+            if (general.contains("output") && general["output"].is_string()) {
+                outputFileName = general["output"].get<std::string>();
+                std::cout << "  output = " << outputFileName << std::endl;
+            }
+            
+            if (general.contains("include_hidden") && general["include_hidden"].is_boolean()) {
+                includeHidden = general["include_hidden"].get<bool>();
+                std::cout << "  include_hidden = " << includeHidden << std::endl;
+            }
+            
+            if (general.contains("debug") && general["debug"].is_boolean()) {
+                debugMode = general["debug"].get<bool>();
+                std::cout << "  debug = " << debugMode << std::endl;
+            }
+        }
+        
+        // Читаем секцию include
+        if (config.contains("include")) {
+            auto& include = config["include"];
+            
+            // Поддержка массива patterns
+            if (include.contains("patterns") && include["patterns"].is_array()) {
+                patterns.clear();
+                for (const auto& item : include["patterns"]) {
+                    if (item.is_string()) {
+                        patterns.push_back(item.get<std::string>());
+                    }
+                }
+                std::cout << "  patterns: " << patterns.size() << " паттернов" << std::endl;
+                for (const auto& p : patterns) {
+                    std::cout << "    - " << p << std::endl;
+                }
+            }
+            // Старый формат с одним pattern
+            else if (include.contains("pattern") && include["pattern"].is_string()) {
+                patterns.clear();
+                patterns.push_back(include["pattern"].get<std::string>());
+                std::cout << "  pattern = " << patterns[0] << std::endl;
+            }
+        }
+        
+        // Читаем секцию exclude
+        if (config.contains("exclude")) {
+            auto& exclude = config["exclude"];
+            
+            if (exclude.contains("files") && exclude["files"].is_array()) {
+                excludeFiles.clear();
+                for (const auto& item : exclude["files"]) {
+                    if (item.is_string()) {
+                        std::string filePattern = item.get<std::string>();
+                        excludeFiles.insert(filePattern);
+                        std::cout << "  exclude_file += " << filePattern << std::endl;
+                    }
+                }
+            }
+            
+            if (exclude.contains("dirs") && exclude["dirs"].is_array()) {
+                excludeDirs.clear();
+                for (const auto& item : exclude["dirs"]) {
+                    if (item.is_string()) {
+                        std::string dirPattern = item.get<std::string>();
+                        excludeDirs.insert(dirPattern);
+                        std::cout << "  exclude_dir += " << dirPattern << std::endl;
+                    }
                 }
             }
         }
-        return false;
-    }
-    
-    // Проверка, является ли имя папки игнорируемым
-    bool isIgnoredDirectoryName(const std::string& name) {
-        std::string lowerName = name;
-        std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::tolower);
-        return ignoreDirs.find(lowerName) != ignoreDirs.end();
-    }
-    
-    bool shouldIncludeFile(const fs::path& relativePath) {
-        std::string ext = relativePath.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
         
-        if (includeAllFiles) {
-            if (excludeExtensions.find(ext) != excludeExtensions.end()) return false;
-            return true;
+        std::cout << "----------------------------------------" << std::endl;
+        std::cout << "ИТОГОВЫЕ НАСТРОЙКИ:" << std::endl;
+        std::cout << "  output:          " << outputFileName << std::endl;
+        std::cout << "  include_hidden:  " << includeHidden << std::endl;
+        std::cout << "  debug:           " << debugMode << std::endl;
+        if (patterns.size() == 1) {
+            std::cout << "  pattern:         " << patterns[0] << std::endl;
+        } else {
+            std::cout << "  patterns:        " << patterns.size() << " паттернов" << std::endl;
+            for (const auto& p : patterns) {
+                std::cout << "    - " << p << std::endl;
+            }
+        }
+        std::cout << "  exclude_files:   ";
+        for (const auto& f : excludeFiles) std::cout << f << " ";
+        std::cout << std::endl;
+        std::cout << "  exclude_dirs:    ";
+        for (const auto& d : excludeDirs) std::cout << d << " ";
+        std::cout << std::endl;
+        std::cout << "========================================" << std::endl;
+    }
+    
+    void scanWithFileScanner(const fs::path& rootPath) {
+        std::cout << "\n========================================" << std::endl;
+        std::cout << "СКАНИРОВАНИЕ ФАЙЛОВ (FileScanner)" << std::endl;
+        std::cout << "========================================" << std::endl;
+        std::cout << "Корень: " << rootPath.u8string() << std::endl;
+        if (patterns.size() == 1) {
+            std::cout << "Шаблон: " << patterns[0] << std::endl;
+        } else {
+            std::cout << "Шаблонов: " << patterns.size() << std::endl;
+            for (const auto& p : patterns) {
+                std::cout << "  - " << p << std::endl;
+            }
+        }
+        std::cout << "----------------------------------------" << std::endl;
+        
+        // Настраиваем фильтр исключений
+        ExcludeFilter filter;
+        for (const auto& filePattern : excludeFiles) {
+            filter.add_file_pattern(filePattern);
+        }
+        for (const auto& dirPattern : excludeDirs) {
+            filter.add_directory_pattern(dirPattern);
         }
         
-        if (includeExtensions.find(ext) != includeExtensions.end()) return true;
-        return false;
-    }
-    
-    bool shouldExclude(const fs::path& relativePath, const fs::path& rootPath) {
-        fs::path fullPath = rootPath / relativePath;
+        std::set<fs::path> uniqueFiles;
         
-        // Исключаем сам генератор
-        if (fullPath.filename().u8string() == executableName) return true;
-        
-        // Исключаем выходной DPL-файл
-        std::string outName = outputPath.filename().u8string();
-        if (fullPath.filename().u8string() == outName) return true;
-        
-        // Исключаем по части имени выходного файла
-        std::string relStr = relativePath.u8string();
-        if (relStr.find(outputFileName) != std::string::npos) return true;
-        
-        // Проверяем наличие игнорируемой папки в пути
-        if (hasIgnoredDirectory(relStr)) return true;
-        
-        // Проверяем имя файла
-        std::string filename = relativePath.filename().u8string();
-        std::transform(filename.begin(), filename.end(), filename.begin(), ::tolower);
-        if (ignoreFiles.find(filename) != ignoreFiles.end()) return true;
-        
-        if (!fs::is_directory(fullPath)) {
-            if (!shouldIncludeFile(relativePath)) return true;
-        }
-        return false;
-    }
-    
-    void scanDirectory(const fs::path& dirPath, const fs::path& rootPath) {
-        for (const auto& entry : fs::directory_iterator(dirPath)) {
-            std::string filename = entry.path().filename().u8string();
-            if (!includeHidden && !filename.empty() && filename[0] == '.') continue;
+        // Проходим по всем паттернам
+        for (const auto& p : patterns) {
+            if (debugMode) {
+                std::cout << "  Сканирую паттерн: " << p << std::endl;
+            }
             
-            // Если это папка и она в списке игнорируемых — пропускаем полностью
-            if (entry.is_directory() && isIgnoredDirectoryName(entry.path().filename().string())) {
-                std::cout << "Игнорируем папку: " << entry.path().filename().string() << std::endl;
+            ScanOptions options;
+            options.pattern = p;
+            options.root_path = rootPath;
+            options.exclude_filter = filter;
+            options.debug = debugMode;
+            
+            auto result = FileScanner::scan(options);
+            
+            for (const auto& path : result.files) {
+                uniqueFiles.insert(path);
+            }
+        }
+        
+        // Конвертируем результат в наши FileEntry
+        for (const auto& path : uniqueFiles) {
+            std::string filename = path.filename().u8string();
+            if (!includeHidden && !filename.empty() && filename[0] == '.') {
+                if (debugMode) std::cout << "  [SKIP] Hidden: " << path.u8string() << std::endl;
                 continue;
             }
-            
-            fs::path relativePath = fs::relative(entry.path(), rootPath);
-            if (shouldExclude(relativePath, rootPath)) {
-                std::cout << "Исключён: " << relativePath.u8string() << std::endl;
-                continue;
-            }
-            
-            if (entry.is_directory()) {
-                entries.push_back({relativePath, true});
-                scanDirectory(entry.path(), rootPath);
-            } else if (entry.is_regular_file()) {
-                entries.push_back({relativePath, false});
-                std::cout << "Добавлен: " << relativePath.u8string() << std::endl;
-            }
+            entries.push_back({path, false});
+            if (debugMode) std::cout << "  [ADD] " << path.u8string() << std::endl;
         }
+        
+        std::cout << "----------------------------------------" << std::endl;
+        std::cout << "Найдено файлов: " << entries.size() << std::endl;
+        std::cout << "========================================" << std::endl;
     }
     
     std::string readTextFile(const fs::path& fullPath) {
@@ -186,11 +283,27 @@ private:
             return "";
         }
         
+        // Простая проверка на бинарный файл
+        char buffer[1024];
+        file.read(buffer, sizeof(buffer));
+        std::streamsize bytesRead = file.gcount();
+        bool isBinary = false;
+        for (std::streamsize i = 0; i < bytesRead; ++i) {
+            if (buffer[i] == '\0') { isBinary = true; break; }
+        }
+        
+        if (isBinary) {
+            std::cerr << "Предупреждение: пропущен бинарный файл " << fullPath.u8string() << std::endl;
+            return "";
+        }
+        
+        file.clear();
+        file.seekg(0);
+        
         std::string content;
         std::string line;
         bool firstLine = true;
         while (std::getline(file, line)) {
-            if (!line.empty() && line.back() == '\r') line.pop_back();
             if (!firstLine) content += "\n";
             content += line;
             firstLine = false;
@@ -200,6 +313,7 @@ private:
         file.seekg(-1, std::ios::end);
         char lastChar;
         if (file.get(lastChar) && lastChar == '\n') content += "\n";
+        
         return content;
     }
     
@@ -224,19 +338,20 @@ private:
         std::cout << "Запись DPL-файла..." << std::endl;
         
         for (const auto& entry : entries) {
-            std::string pathStr = entry.path.u8string();
+            // Получаем относительный путь от корня проекта
+            std::string pathStr = fs::relative(entry.path, rootPath).u8string();
             std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
             
             if (entry.isDirectory) {
                 dplFile << "<@DIR@ " << sessionTimestamp << " " << pathStr << ">\n";
                 std::cout << "  DIR: " << pathStr << std::endl;
             } else {
-                // Используем новый синтаксис с <@FILE@> и <@ENDFILE@>
                 dplFile << "<@FILE@ " << sessionTimestamp << " " << pathStr << ">\n";
-                std::string content = readTextFile(rootPath / entry.path);
-                dplFile << content;
-                if (!content.empty() && content.back() != '\n') dplFile << "\n";
-                // Закрывающий тег с TIMESTAMP
+                std::string content = readTextFile(entry.path);
+                if (!content.empty()) {
+                    dplFile << content;
+                    if (content.back() != '\n') dplFile << "\n";
+                }
                 dplFile << "<@ENDFILE@ " << sessionTimestamp << ">\n\n";
                 std::cout << "  FILE: " << pathStr << std::endl;
             }
@@ -271,141 +386,19 @@ private:
 #endif
     }
     
-    void parseConfig(const std::string& configPath) {
-        std::cout << "\n========================================" << std::endl;
-        std::cout << "ЗАГРУЗКА КОНФИГУРАЦИИ" << std::endl;
-        std::cout << "========================================" << std::endl;
-        std::cout << "Переданный путь: \"" << configPath << "\"" << std::endl;
-        
-        fs::path cfgAbsolute;
-        if (fs::path(configPath).is_absolute()) {
-            cfgAbsolute = fs::path(configPath);
-        } else {
-            cfgAbsolute = fs::current_path() / configPath;
-        }
-        
-        std::cout << "Абсолютный путь: \"" << cfgAbsolute.u8string() << "\"" << std::endl;
-        std::cout << "----------------------------------------" << std::endl;
-        
-        if (!fs::exists(cfgAbsolute)) {
-            std::cout << "❌ Файл НЕ СУЩЕСТВУЕТ!" << std::endl;
-            std::cout << "========================================" << std::endl;
-            return;
-        }
-        
-        std::cout << "✅ Файл существует (" << fs::file_size(cfgAbsolute) << " байт)" << std::endl;
-        
-        std::ifstream config(cfgAbsolute);
-        if (!config.is_open()) {
-            std::cout << "❌ Ошибка открытия! errno=" << errno << std::endl;
-            std::cout << "========================================" << std::endl;
-            return;
-        }
-        
-        std::cout << "----------------------------------------" << std::endl;
-        std::cout << "Содержимое конфига:" << std::endl;
-        std::cout << "----------------------------------------" << std::endl;
-        
-        std::string line;
-        while (std::getline(config, line)) {
-            size_t start = line.find_first_not_of(" \t");
-            if (start == std::string::npos) continue;
-            if (line[start] == '#') continue;
-            
-            std::cout << line << std::endl;
-            
-            line = line.substr(start);
-            size_t eq = line.find('=');
-            if (eq == std::string::npos) continue;
-            
-            std::string key = line.substr(0, eq);
-            std::string value = line.substr(eq + 1);
-            
-            start = value.find_first_not_of(" \t");
-            size_t end = value.find_last_not_of(" \t");
-            if (start != std::string::npos && end != std::string::npos) {
-                value = value.substr(start, end - start + 1);
-            } else {
-                value = "";
-            }
-            
-            if (key == "output") {
-                outputFileName = value;
-                std::cout << "  --> output = " << outputFileName << std::endl;
-            } else if (key == "include_hidden") {
-                includeHidden = (value == "true" || value == "1");
-                std::cout << "  --> include_hidden = " << includeHidden << std::endl;
-            } else if (key == "include_ext") {
-                if (value == "*") {
-                    includeAllFiles = true;
-                    std::cout << "  --> include_ext = * (все файлы)" << std::endl;
-                } else {
-                    includeAllFiles = false;
-                    includeExtensions.clear();
-                    std::stringstream ss(value);
-                    std::string ext;
-                    while (std::getline(ss, ext, ',')) {
-                        if (!ext.empty()) {
-                            ext = normalizePath(ext);
-                            includeExtensions.insert(ext);
-                            std::cout << "  --> include_ext += " << ext << std::endl;
-                        }
-                    }
-                }
-            } else if (key == "exclude_ext") {
-                std::stringstream ss(value);
-                std::string ext;
-                while (std::getline(ss, ext, ',')) {
-                    if (!ext.empty()) {
-                        ext = normalizePath(ext);
-                        excludeExtensions.insert(ext);
-                        std::cout << "  --> exclude_ext += " << ext << std::endl;
-                    }
-                }
-            } else if (key == "ignore_dir") {
-                std::string dir = normalizePath(value);
-                ignoreDirs.insert(dir);
-                std::cout << "  --> ignore_dir += " << dir << std::endl;
-            } else if (key == "ignore_file") {
-                std::string file = normalizePath(value);
-                ignoreFiles.insert(file);
-                std::cout << "  --> ignore_file += " << file << std::endl;
-            }
-        }
-        config.close();
-        
-        std::cout << "----------------------------------------" << std::endl;
-        std::cout << "ИТОГОВЫЕ НАСТРОЙКИ:" << std::endl;
-        std::cout << "  output:          " << outputFileName << std::endl;
-        std::cout << "  include_hidden:  " << includeHidden << std::endl;
-        std::cout << "  include_all:     " << (includeAllFiles ? "ДА (все файлы)" : "НЕТ (белый список)") << std::endl;
-        if (!includeAllFiles) {
-            std::cout << "  include_ext:     ";
-            for (const auto& e : includeExtensions) std::cout << e << " ";
-            std::cout << std::endl;
-        }
-        std::cout << "  exclude_ext:     ";
-        for (const auto& e : excludeExtensions) std::cout << e << " ";
-        std::cout << std::endl;
-        std::cout << "  ignore_dirs:     ";
-        for (const auto& d : ignoreDirs) std::cout << d << " ";
-        std::cout << std::endl;
-        std::cout << "  ignore_files:    ";
-        for (const auto& f : ignoreFiles) std::cout << f << " ";
-        std::cout << std::endl;
-        std::cout << "========================================" << std::endl;
-    }
-    
 public:
     DPLCreator() {
         executableName = getExecutableName();
     }
     
     void generate(const std::string& projectPath, const std::string& configFile) {
-        parseConfig(configFile);
+        // Сохраняем корневой путь
+        rootPath = fs::absolute(projectPath);
         
-        fs::path rootPath = fs::absolute(projectPath);
+        // Устанавливаем outputPath ДО вызова parseConfig
         outputPath = fs::absolute(outputFileName);
+        
+        parseConfig(configFile);
         
         if (!fs::exists(rootPath) || !fs::is_directory(rootPath)) {
             std::cerr << "Ошибка: путь " << rootPath.u8string() << " не существует" << std::endl;
@@ -422,32 +415,10 @@ public:
         
         entries.clear();
         
-        for (const auto& entry : fs::directory_iterator(rootPath)) {
-            std::string filename = entry.path().filename().u8string();
-            if (!includeHidden && !filename.empty() && filename[0] == '.') continue;
-            
-            // Если это папка и она в списке игнорируемых — пропускаем полностью
-            if (entry.is_directory() && isIgnoredDirectoryName(entry.path().filename().string())) {
-                std::cout << "Игнорируем папку: " << entry.path().filename().string() << std::endl;
-                continue;
-            }
-            
-            fs::path relativePath = fs::relative(entry.path(), rootPath);
-            if (shouldExclude(relativePath, rootPath)) {
-                std::cout << "Исключён: " << relativePath.u8string() << std::endl;
-                continue;
-            }
-            
-            if (entry.is_directory()) {
-                entries.push_back({relativePath, true});
-                scanDirectory(entry.path(), rootPath);
-            } else if (entry.is_regular_file()) {
-                entries.push_back({relativePath, false});
-                std::cout << "Добавлен: " << relativePath.u8string() << std::endl;
-            }
-        }
+        // Используем FileScanner вместо ручного обхода
+        scanWithFileScanner(rootPath);
         
-        std::cout << "\nСканирование завершено. Найдено элементов: " << entries.size() << std::endl;
+        // Генерируем DPL-файл
         writeDPLFile(rootPath, outputFileName);
     }
 };
@@ -457,11 +428,14 @@ void printVersion() {
     std::cout << "DPL CREATOR v" << DPL_CREATOR_VERSION << std::endl;
     std::cout << "========================================" << std::endl;
     std::cout << "Назначение: генерация DPL-скриптов" << std::endl;
+    std::cout << "  - JSON конфигурация" << std::endl;
+    std::cout << "  - FileScanner для поиска" << std::endl;
+    std::cout << "  - Wildcards поддержка" << std::endl;
+    std::cout << "  - Множественные паттерны через массив patterns" << std::endl;
     std::cout << "========================================" << std::endl;
 }
 
 int main(int argc, char* argv[]) {
-    // Устанавливаем UTF-8 локаль
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
@@ -481,7 +455,7 @@ int main(int argc, char* argv[]) {
     
     DPLCreator creator;
     std::string projectPath = ".";
-    std::string configFile = "dplcreator.cfg";
+    std::string configFile = "dplcreator.json";
     
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -494,7 +468,11 @@ int main(int argc, char* argv[]) {
         } else if (arg == "-v" || arg == "--version") {
             return 0;
         } else if (arg == "-h" || arg == "--help") {
-            std::cout << "Usage: dpl_creator [-p path] [-c config.cfg] [-v] [-h]\n";
+            std::cout << "Usage: dpl_creator [-p path] [-c config.json] [-v] [-h]\n";
+            std::cout << "  -p : project path (default: current directory)\n";
+            std::cout << "  -c : config file (default: dplcreator.json)\n";
+            std::cout << "  -v : show version\n";
+            std::cout << "  -h : show help\n";
             return 0;
         }
     }

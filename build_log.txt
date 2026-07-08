@@ -1,22 +1,20 @@
 ECHO is off.
--- The C compiler identification is GNU 16.1.0
--- The CXX compiler identification is GNU 16.1.0
--- Detecting C compiler ABI info
--- Detecting C compiler ABI info - done
--- Check for working C compiler: E:/msys64/ucrt64/bin/cc.exe - skipped
--- Detecting C compile features
--- Detecting C compile features - done
--- Detecting CXX compiler ABI info
--- Detecting CXX compiler ABI info - done
--- Check for working CXX compiler: E:/msys64/ucrt64/bin/c++.exe - skipped
--- Detecting CXX compile features
--- Detecting CXX compile features - done
+-- Using the multi-header code from E:/projects/deployre3/build/_deps/json-src/include/
+CMake Deprecation Warning at build/_deps/wildcards-src/CMakeLists.txt:1 (cmake_minimum_required):
+  Compatibility with CMake < 3.10 will be removed from a future version of
+  CMake.
+
+  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+  to tell CMake that the project requires at least <min> but has been updated
+  to work with policies introduced by <max> or earlier.
+
+
 -- ✓ std::filesystem найден
 -- Компилятор: GNU
 -- Версия: 16.1.0
 -- Режим: 
--- Configuring done (9.8s)
--- Generating done (5.8s)
+-- Configuring done (0.3s)
+-- Generating done (0.1s)
 -- Build files have been written to: E:/projects/deployre3/build
 Change Dir: 'E:/projects/deployre3/build'
 
@@ -31,34 +29,29 @@ mingw32-make[2]: Entering directory 'E:/projects/deployre3/build'
 E:\msys64\ucrt64\bin\cmake.exe -E cmake_depends "MinGW Makefiles" E:\projects\deployre3 E:\projects\deployre3 E:\projects\deployre3\build E:\projects\deployre3\build E:\projects\deployre3\build\CMakeFiles\deployer.dir\DependInfo.cmake "--color=" deployer
 mingw32-make[2]: Entering directory 'E:/projects/deployre3/build'
 E:\msys64\ucrt64\bin\cmake.exe -E cmake_depends "MinGW Makefiles" E:\projects\deployre3 E:\projects\deployre3 E:\projects\deployre3\build E:\projects\deployre3\build E:\projects\deployre3\build\CMakeFiles\dpl_creator.dir\DependInfo.cmake "--color=" dpl_creator
-Dependencies file "CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj.d" is newer than depends file "E:/projects/deployre3/build/CMakeFiles/dpl_creator.dir/compiler_depend.internal".
 Dependencies file "CMakeFiles/deployer.dir/deployer.cpp.obj.d" is newer than depends file "E:/projects/deployre3/build/CMakeFiles/deployer.dir/compiler_depend.internal".
-Consolidate compiler generated dependencies of target dpl_creator
 Consolidate compiler generated dependencies of target deployer
-mingw32-make[2]: Leaving directory 'E:/projects/deployre3/build'
-E:/msys64/ucrt64/bin/mingw32-make.exe  -f CMakeFiles\dpl_creator.dir\build.make CMakeFiles/dpl_creator.dir/build
+Dependencies file "CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj.d" is newer than depends file "E:/projects/deployre3/build/CMakeFiles/dpl_creator.dir/compiler_depend.internal".
+Dependencies file "CMakeFiles/dpl_creator.dir/file_scanner_cli/src/filescanner.cpp.obj.d" is newer than depends file "E:/projects/deployre3/build/CMakeFiles/dpl_creator.dir/compiler_depend.internal".
+Consolidate compiler generated dependencies of target dpl_creator
 mingw32-make[2]: Leaving directory 'E:/projects/deployre3/build'
 E:/msys64/ucrt64/bin/mingw32-make.exe  -f CMakeFiles\deployer.dir\build.make CMakeFiles/deployer.dir/build
+mingw32-make[2]: Leaving directory 'E:/projects/deployre3/build'
+E:/msys64/ucrt64/bin/mingw32-make.exe  -f CMakeFiles\dpl_creator.dir\build.make CMakeFiles/dpl_creator.dir/build
 mingw32-make[2]: Entering directory 'E:/projects/deployre3/build'
-[ 25%] Building CXX object CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj
-E:\msys64\ucrt64\bin\c++.exe   -static-libgcc -static-libstdc++ -std=gnu++17 -std=c++17 -MD -MT CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj -MF CMakeFiles\dpl_creator.dir\dpl_creator.cpp.obj.d -o CMakeFiles\dpl_creator.dir\dpl_creator.cpp.obj -c E:\projects\deployre3\dpl_creator.cpp
+mingw32-make[2]: Nothing to be done for 'CMakeFiles/deployer.dir/build'.
+mingw32-make[2]: Leaving directory 'E:/projects/deployre3/build'
 mingw32-make[2]: Entering directory 'E:/projects/deployre3/build'
-[ 50%] Building CXX object CMakeFiles/deployer.dir/deployer.cpp.obj
-E:\msys64\ucrt64\bin\c++.exe  @CMakeFiles/deployer.dir/includes_CXX.rsp -static-libgcc -static-libstdc++ -std=gnu++17 -std=c++17 -MD -MT CMakeFiles/deployer.dir/deployer.cpp.obj -MF CMakeFiles\deployer.dir\deployer.cpp.obj.d -o CMakeFiles\deployer.dir\deployer.cpp.obj -c E:\projects\deployre3\deployer.cpp
-[ 75%] Linking CXX executable dpl_creator.exe
+[ 40%] Built target deployer
+[ 60%] Building CXX object CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj
+E:\msys64\ucrt64\bin\c++.exe  @CMakeFiles/dpl_creator.dir/includes_CXX.rsp -static-libgcc -static-libstdc++ -std=gnu++17 -std=c++17 -MD -MT CMakeFiles/dpl_creator.dir/dpl_creator.cpp.obj -MF CMakeFiles\dpl_creator.dir\dpl_creator.cpp.obj.d -o CMakeFiles\dpl_creator.dir\dpl_creator.cpp.obj -c E:\projects\deployre3\dpl_creator.cpp
+[ 80%] Linking CXX executable dpl_creator.exe
 E:\msys64\ucrt64\bin\cmake.exe -E cmake_link_script CMakeFiles\dpl_creator.dir\link.txt --verbose=1
 E:\msys64\ucrt64\bin\cmake.exe -E rm -f CMakeFiles\dpl_creator.dir/objects.a
 E:\msys64\ucrt64\bin\ar.exe qc CMakeFiles\dpl_creator.dir/objects.a @CMakeFiles\dpl_creator.dir\objects1.rsp
 E:\msys64\ucrt64\bin\c++.exe -static-libgcc -static-libstdc++ -Wl,--whole-archive CMakeFiles\dpl_creator.dir/objects.a -Wl,--no-whole-archive -o dpl_creator.exe -Wl,--out-implib,libdpl_creator.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\dpl_creator.dir\linkLibs.rsp
 mingw32-make[2]: Leaving directory 'E:/projects/deployre3/build'
-[ 75%] Built target dpl_creator
-[100%] Linking CXX executable deployer.exe
-E:\msys64\ucrt64\bin\cmake.exe -E cmake_link_script CMakeFiles\deployer.dir\link.txt --verbose=1
-E:\msys64\ucrt64\bin\cmake.exe -E rm -f CMakeFiles\deployer.dir/objects.a
-E:\msys64\ucrt64\bin\ar.exe qc CMakeFiles\deployer.dir/objects.a @CMakeFiles\deployer.dir\objects1.rsp
-E:\msys64\ucrt64\bin\c++.exe -static-libgcc -static-libstdc++ -Wl,--whole-archive CMakeFiles\deployer.dir/objects.a -Wl,--no-whole-archive -o deployer.exe -Wl,--out-implib,libdeployer.dll.a -Wl,--major-image-version,0,--minor-image-version,0 @CMakeFiles\deployer.dir\linkLibs.rsp
-mingw32-make[2]: Leaving directory 'E:/projects/deployre3/build'
-[100%] Built target deployer
+[100%] Built target dpl_creator
 mingw32-make[1]: Leaving directory 'E:/projects/deployre3/build'
 E:\msys64\ucrt64\bin\cmake.exe -E cmake_progress_start E:\projects\deployre3\build\CMakeFiles 0
 

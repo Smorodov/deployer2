@@ -1,7 +1,11 @@
 ========================================
-DPL CREATOR v4.1
+DPL CREATOR v5.1
 ========================================
 Назначение: генерация DPL-скриптов
+  - JSON конфигурация
+  - FileScanner для поиска
+  - Wildcards поддержка
+  - Множественные паттерны через массив patterns
 ========================================
 Аргументы (2):
   argv[0] = "DPL_tools\dpl_creator.exe"
@@ -12,94 +16,56 @@ DPL CREATOR v4.1
 
 Финальные параметры:
   projectPath = "."
-  configFile  = "dplcreator.cfg"
+  configFile  = "dplcreator.json"
 ========================================
 
 
 ========================================
-ЗАГРУЗКА КОНФИГУРАЦИИ
+ЗАГРУЗКА КОНФИГУРАЦИИ (JSON)
 ========================================
-Переданный путь: "dplcreator.cfg"
-Абсолютный путь: "e:\projects\deployre3\dplcreator.cfg"
+Переданный путь: "dplcreator.json"
+Абсолютный путь: "e:\projects\deployre3\dplcreator.json"
 ----------------------------------------
-✅ Файл существует (2426 байт)
-----------------------------------------
-Содержимое конфига:
-----------------------------------------
-output=project.dpl
-  --> output = project.dpl
-include_hidden=false
-  --> include_hidden = 0
-include_ext=*
-  --> include_ext = * (все файлы)
-exclude_ext=.log,.tmp,.bak,.swp,.swo,.obj,.o,.exe,.dll
-  --> exclude_ext += .log
-  --> exclude_ext += .tmp
-  --> exclude_ext += .bak
-  --> exclude_ext += .swp
-  --> exclude_ext += .swo
-  --> exclude_ext += .obj
-  --> exclude_ext += .o
-  --> exclude_ext += .exe
-  --> exclude_ext += .dll
-ignore_dir=.git
-  --> ignore_dir += .git
-ignore_dir=.svn
-  --> ignore_dir += .svn
-ignore_dir=.vs
-  --> ignore_dir += .vs
-ignore_dir=.vscode
-  --> ignore_dir += .vscode
-ignore_dir=node_modules
-  --> ignore_dir += node_modules
-ignore_dir=build
-  --> ignore_dir += build
-ignore_dir=Debug
-  --> ignore_dir += debug
-ignore_dir=Release
-  --> ignore_dir += release
-ignore_dir=x64
-  --> ignore_dir += x64
-ignore_dir=x86
-  --> ignore_dir += x86
-ignore_dir=bin
-  --> ignore_dir += bin
-ignore_dir=obj
-  --> ignore_dir += obj
-ignore_dir=packages
-  --> ignore_dir += packages
-ignore_dir=__pycache__
-  --> ignore_dir += __pycache__
-ignore_dir=.cache
-  --> ignore_dir += .cache
-ignore_dir=dist
-  --> ignore_dir += dist
-ignore_dir=out
-  --> ignore_dir += out
-ignore_file=thumbs.db
-  --> ignore_file += thumbs.db
-ignore_file=.ds_store
-  --> ignore_file += .ds_store
-ignore_file=desktop.ini
-  --> ignore_file += desktop.ini
-ignore_file=build_log.txt
-  --> ignore_file += build_log.txt
-ignore_file=CMakeCache.txt
-  --> ignore_file += cmakecache.txt
-ignore_file=.gitignore
-  --> ignore_file += .gitignore
-ignore_file=.gitattributes
-  --> ignore_file += .gitattributes
-ignore_file=.editorconfig
-  --> ignore_file += .editorconfig
+✅ Файл существует (843 байт)
+  output = project.dpl.txt
+  include_hidden = 0
+  debug = 0
+  patterns: 4 паттернов
+    - **/*.[ch](pp|)
+    - **/CMakeLists.txt
+    - **/Makefile
+    - **/README.md
+  exclude_file += *.exe
+  exclude_file += *.dll
+  exclude_dir += .git
+  exclude_dir += .svn
+  exclude_dir += .vs
+  exclude_dir += .vscode
+  exclude_dir += node_modules
+  exclude_dir += build
+  exclude_dir += Debug
+  exclude_dir += Release
+  exclude_dir += x64
+  exclude_dir += x86
+  exclude_dir += bin
+  exclude_dir += obj
+  exclude_dir += packages
+  exclude_dir += __pycache__
+  exclude_dir += .cache
+  exclude_dir += dist
+  exclude_dir += out
 ----------------------------------------
 ИТОГОВЫЕ НАСТРОЙКИ:
-  output:          project.dpl
+  output:          project.dpl.txt
   include_hidden:  0
-  include_all:     ДА (все файлы)
-  exclude_ext:     .bak .dll .exe .log .o .obj .swo .swp .tmp 
-  ignore_dirs:     .cache .git .svn .vs .vscode __pycache__ bin build debug dist node_modules obj out packages release x64 x86 
-  ignore_files:    .ds_store .editorconfig .gitattributes .gitignore build_log.txt cmakecache.txt desktop.ini thumbs.db 
+  debug:           0
+  patterns:        4 паттернов
+    - **/*.[ch](pp|)
+    - **/CMakeLists.txt
+    - **/Makefile
+    - **/README.md
+  exclude_files:   *.dll *.exe 
+  exclude_dirs:    .cache .git .svn .vs .vscode Debug Release __pycache__ bin build dist node_modules obj out packages x64 x86 
 ========================================
 
 ========================================
@@ -109,184 +75,48 @@ ignore_file=.editorconfig
 Выходной файл: e:\projects\deployre3\project.dpl
 Имя генератора: dpl_creator.exe
 ----------------------------------------
-Игнорируем папку: build
-Добавлен: build.cmd
-Исключён: build_log.txt
-Добавлен: CMakeLists.txt
-Добавлен: create.cmd
-Исключён: create.log
-Добавлен: deployer.cpp
-Игнорируем папку: build
-Добавлен: diff-match-patch-cpp-stl\build.cmd
-Исключён: diff-match-patch-cpp-stl\build_log.txt
-Добавлен: diff-match-patch-cpp-stl\CMakeLists.txt
-Добавлен: diff-match-patch-cpp-stl\diff_match_patch.h
-Добавлен: diff-match-patch-cpp-stl\diff_match_patch_test_string.cpp
-Добавлен: diff-match-patch-cpp-stl\diff_match_patch_test_wstring.cpp
-Добавлен: diff-match-patch-cpp-stl\LICENSE
-Добавлен: diff-match-patch-cpp-stl\README.md
-Добавлен: diff-match-patch-cpp-stl\speedtest.cpp
-Добавлен: docs\dpl_specification.txt
-Добавлен: dplcreator.cfg
-Добавлен: dpl_creator.cpp
-Добавлен: DPL_tools\create.cmd
-Исключён: DPL_tools\deployer.exe
-Добавлен: DPL_tools\docs\dpl_specification.txt
-Добавлен: DPL_tools\dplcreator.cfg
-Исключён: DPL_tools\dpl_creator.exe
-Добавлен: DPL_tools\dpl_specification.txt
-Добавлен: git_push.cmd
-Добавлен: init.cmd
-Добавлен: patch.dpl
-Добавлен: readme.md
-Добавлен: run_patch.cmd
-Добавлен: tests\run_all_tests.bat
-Исключён: tests\test1_simple_patch\backup\20260521120001\deploy.log
-Добавлен: tests\test1_simple_patch\backup\20260521120001\test.txt
-Добавлен: tests\test1_simple_patch\test.cmd
-Добавлен: tests\test1_simple_patch\test.dpl
-Добавлен: tests\test1_simple_patch\test.txt
-Исключён: tests\test1_simple_patch\test_results.log
-Исключён: tests\test2_multiple_occurrences\backup\20260521120002\deploy.log
-Добавлен: tests\test2_multiple_occurrences\backup\20260521120002\test.txt
-Добавлен: tests\test2_multiple_occurrences\test.cmd
-Добавлен: tests\test2_multiple_occurrences\test.dpl
-Добавлен: tests\test2_multiple_occurrences\test.txt
-Исключён: tests\test2_multiple_occurrences\test_results.log
-Исключён: tests\test3_array_occurrence\backup\20260521120003\deploy.log
-Добавлен: tests\test3_array_occurrence\backup\20260521120003\test.txt
-Добавлен: tests\test3_array_occurrence\test.cmd
-Добавлен: tests\test3_array_occurrence\test.dpl
-Добавлен: tests\test3_array_occurrence\test.txt
-Исключён: tests\test3_array_occurrence\test_results.log
-Исключён: tests\test4_range_occurrence\backup\20260521120004\deploy.log
-Добавлен: tests\test4_range_occurrence\backup\20260521120004\test.txt
-Добавлен: tests\test4_range_occurrence\test.cmd
-Добавлен: tests\test4_range_occurrence\test.dpl
-Добавлен: tests\test4_range_occurrence\test.txt
-Исключён: tests\test4_range_occurrence\test_results.log
-Исключён: tests\test5_all_and_last\backup\20260521120005\deploy.log
-Добавлен: tests\test5_all_and_last\backup\20260521120005\test.txt
-Добавлен: tests\test5_all_and_last\backup\20260521120005\test2.txt
-Добавлен: tests\test5_all_and_last\test.cmd
-Добавлен: tests\test5_all_and_last\test.dpl
-Добавлен: tests\test5_all_and_last\test.txt
-Добавлен: tests\test5_all_and_last\test2.txt
-Исключён: tests\test5_all_and_last\test_results.log
-Исключён: tests\test6_combined_patches\backup\20260521120006\deploy.log
-Добавлен: tests\test6_combined_patches\backup\20260521120006\test.txt
-Добавлен: tests\test6_combined_patches\test.cmd
-Добавлен: tests\test6_combined_patches\test.dpl
-Добавлен: tests\test6_combined_patches\test.txt
-Исключён: tests\test6_combined_patches\test_results.log
-Исключён: tests\test7_strict_mode\backup\20260521120007\deploy.log
-Добавлен: tests\test7_strict_mode\test.cmd
-Добавлен: tests\test7_strict_mode\test.dpl
-Исключён: tests\test7_strict_mode\test_results.log
-Исключён: tests\test8_utf8_content\backup\20260521120008\deploy.log
-Добавлен: tests\test8_utf8_content\backup\20260521120008\hello.txt
-Добавлен: tests\test8_utf8_content\hello.txt
-Добавлен: tests\test8_utf8_content\test.cmd
-Добавлен: tests\test8_utf8_content\test.dpl
-Исключён: tests\test8_utf8_content\test_results.log
-Исключён: tests\test_results.log
-Добавлен: whi.txt
 
-Сканирование завершено. Найдено элементов: 87
+========================================
+СКАНИРОВАНИЕ ФАЙЛОВ (FileScanner)
+========================================
+Корень: e:\projects\deployre3
+Шаблонов: 4
+  - **/*.[ch](pp|)
+  - **/CMakeLists.txt
+  - **/Makefile
+  - **/README.md
+----------------------------------------
+----------------------------------------
+Найдено файлов: 21
+========================================
 
-Session timestamp: 20260524171717
+Session timestamp: 20260708183328
 Запись DPL-файла...
-  FILE: build.cmd
   FILE: CMakeLists.txt
-  FILE: create.cmd
   FILE: deployer.cpp
-  DIR: diff-match-patch-cpp-stl
-  FILE: diff-match-patch-cpp-stl/build.cmd
   FILE: diff-match-patch-cpp-stl/CMakeLists.txt
+  FILE: diff-match-patch-cpp-stl/README.md
   FILE: diff-match-patch-cpp-stl/diff_match_patch.h
   FILE: diff-match-patch-cpp-stl/diff_match_patch_test_string.cpp
   FILE: diff-match-patch-cpp-stl/diff_match_patch_test_wstring.cpp
-  FILE: diff-match-patch-cpp-stl/LICENSE
-  FILE: diff-match-patch-cpp-stl/README.md
   FILE: diff-match-patch-cpp-stl/speedtest.cpp
-  DIR: docs
-  FILE: docs/dpl_specification.txt
-  FILE: dplcreator.cfg
   FILE: dpl_creator.cpp
-  DIR: DPL_tools
-  FILE: DPL_tools/create.cmd
-  DIR: DPL_tools/docs
-  FILE: DPL_tools/docs/dpl_specification.txt
-  FILE: DPL_tools/dplcreator.cfg
-  FILE: DPL_tools/dpl_specification.txt
-  FILE: git_push.cmd
-  FILE: init.cmd
-  FILE: patch.dpl
-  FILE: readme.md
-  FILE: run_patch.cmd
-  DIR: tests
-  FILE: tests/run_all_tests.bat
-  DIR: tests/test1_simple_patch
-  DIR: tests/test1_simple_patch/backup
-  DIR: tests/test1_simple_patch/backup/20260521120001
-  FILE: tests/test1_simple_patch/backup/20260521120001/test.txt
-  FILE: tests/test1_simple_patch/test.cmd
-  FILE: tests/test1_simple_patch/test.dpl
-  FILE: tests/test1_simple_patch/test.txt
-  DIR: tests/test2_multiple_occurrences
-  DIR: tests/test2_multiple_occurrences/backup
-  DIR: tests/test2_multiple_occurrences/backup/20260521120002
-  FILE: tests/test2_multiple_occurrences/backup/20260521120002/test.txt
-  FILE: tests/test2_multiple_occurrences/test.cmd
-  FILE: tests/test2_multiple_occurrences/test.dpl
-  FILE: tests/test2_multiple_occurrences/test.txt
-  DIR: tests/test3_array_occurrence
-  DIR: tests/test3_array_occurrence/backup
-  DIR: tests/test3_array_occurrence/backup/20260521120003
-  FILE: tests/test3_array_occurrence/backup/20260521120003/test.txt
-  FILE: tests/test3_array_occurrence/test.cmd
-  FILE: tests/test3_array_occurrence/test.dpl
-  FILE: tests/test3_array_occurrence/test.txt
-  DIR: tests/test4_range_occurrence
-  DIR: tests/test4_range_occurrence/backup
-  DIR: tests/test4_range_occurrence/backup/20260521120004
-  FILE: tests/test4_range_occurrence/backup/20260521120004/test.txt
-  FILE: tests/test4_range_occurrence/test.cmd
-  FILE: tests/test4_range_occurrence/test.dpl
-  FILE: tests/test4_range_occurrence/test.txt
-  DIR: tests/test5_all_and_last
-  DIR: tests/test5_all_and_last/backup
-  DIR: tests/test5_all_and_last/backup/20260521120005
-  FILE: tests/test5_all_and_last/backup/20260521120005/test.txt
-  FILE: tests/test5_all_and_last/backup/20260521120005/test2.txt
-  FILE: tests/test5_all_and_last/test.cmd
-  FILE: tests/test5_all_and_last/test.dpl
-  FILE: tests/test5_all_and_last/test.txt
-  FILE: tests/test5_all_and_last/test2.txt
-  DIR: tests/test6_combined_patches
-  DIR: tests/test6_combined_patches/backup
-  DIR: tests/test6_combined_patches/backup/20260521120006
-  FILE: tests/test6_combined_patches/backup/20260521120006/test.txt
-  FILE: tests/test6_combined_patches/test.cmd
-  FILE: tests/test6_combined_patches/test.dpl
-  FILE: tests/test6_combined_patches/test.txt
-  DIR: tests/test7_strict_mode
-  DIR: tests/test7_strict_mode/backup
-  DIR: tests/test7_strict_mode/backup/20260521120007
-  FILE: tests/test7_strict_mode/test.cmd
-  FILE: tests/test7_strict_mode/test.dpl
-  DIR: tests/test8_utf8_content
-  DIR: tests/test8_utf8_content/backup
-  DIR: tests/test8_utf8_content/backup/20260521120008
-  FILE: tests/test8_utf8_content/backup/20260521120008/hello.txt
-  FILE: tests/test8_utf8_content/hello.txt
-  FILE: tests/test8_utf8_content/test.cmd
-  FILE: tests/test8_utf8_content/test.dpl
-  FILE: whi.txt
+  FILE: file_scanner_cli/CMakeLists.txt
+  FILE: file_scanner_cli/README.md
+  FILE: file_scanner_cli/include/cli_parser.hpp
+  FILE: file_scanner_cli/include/filescanner.hpp
+  FILE: file_scanner_cli/include/output_formatter.hpp
+  FILE: file_scanner_cli/src/cli_parser.cpp
+  FILE: file_scanner_cli/src/filescanner.cpp
+  FILE: file_scanner_cli/src/main.cpp
+  FILE: file_scanner_cli/src/output_formatter.cpp
+  FILE: file_scanner_cli/test/test_exclude_filter.cpp
+  FILE: file_scanner_cli/test/test_path_matcher.cpp
+  FILE: file_scanner_cli/test/test_scanner.cpp
 
 ========================================
-✓ DPL создан: project.dpl
-  Элементов: 87
-    - Папок: 29
-    - Файлов: 58
+✓ DPL создан: project.dpl.txt
+  Элементов: 21
+    - Папок: 0
+    - Файлов: 21
 ========================================
