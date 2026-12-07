@@ -60,6 +60,11 @@ int main(int argc, char* argv[]) {
         options.debug = params.debug;
         
         auto result = FileScanner::scan(options);
+        if (!result.complete) {
+            std::cerr << "Error: Scan incomplete; refusing to report partial results.\n";
+            for (const auto& error : result.errors) std::cerr << "  " << error << '\n';
+            return 4;
+        }
         
         OutputFormatter formatter(params.output_format, params.search_path);
         

@@ -102,5 +102,5 @@ std::string CLIParser::get_help() {
 std::string CLIParser::get_version() {
     return "File Scanner CLI v1.0.0\n"
            "Build: 2026-07-07\n"
-           "C++17 with wildcards library\n";
+           "C++17, no third-party dependencies\n";
 }

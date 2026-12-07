@@ -1,4 +1,2 @@
-=== DEPLOYMENT SESSION: 20260521120007 ===
-Working directory: e:\projects\deployre3\tests\test7_strict_mode
-Script: test.dpl
-
+[SESSION_STARTED] DEPLOYMENT SESSION: 20260521120007 | Working directory: C:\projects\deployer3_stage2\tests\test7_strict_mode | Script: test.dpl
+[SESSION_SUMMARY] status=PARTIAL;strict=true;directories_succeeded=0;directories_failed=0;files_succeeded=0;files_failed=0;patches_applied=0;patches_failed=1;backups=0

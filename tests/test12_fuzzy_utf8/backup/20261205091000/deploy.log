@@ -1,0 +1,4 @@
+[SESSION_STARTED] DEPLOYMENT SESSION: 20261205091000 | Working directory: C:\projects\deployer3_stage2\tests\test12_fuzzy_utf8 | Script: test.dpl
+[BACKUP] russian.txt
+[PATCHED] russian.txt
+[SESSION_SUMMARY] status=SUCCESS;strict=false;directories_succeeded=0;directories_failed=0;files_succeeded=0;files_failed=0;patches_applied=1;patches_failed=0;backups=1

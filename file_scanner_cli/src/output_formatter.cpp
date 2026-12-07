@@ -34,8 +34,8 @@ std::string OutputFormatter::format_as_dpl(const std::vector<fs::path>& results,
     std::string ts = timestamp;
     if (ts.empty()) {
         auto now = std::chrono::system_clock::now();
-        auto time_t = std::chrono::system_clock::to_time_t(now);
-        std::tm tm = *std::localtime(&time_t);
+        auto timestampValue = std::chrono::system_clock::to_time_t(now);
+        std::tm tm = *std::localtime(&timestampValue);
         std::ostringstream tss;
         tss << std::put_time(&tm, "%Y%m%d%H%M%S");
         ts = tss.str();

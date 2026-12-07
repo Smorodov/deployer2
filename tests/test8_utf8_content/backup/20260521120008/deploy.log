@@ -1,8 +1,6 @@
-=== DEPLOYMENT SESSION: 20260521120008 ===
-Working directory: e:\projects\deployre3\tests\test8_utf8_content
-Script: test.dpl
-
+[SESSION_STARTED] DEPLOYMENT SESSION: 20260521120008 | Working directory: C:\projects\deployer3_stage2\tests\test8_utf8_content | Script: test.dpl
 [CREATED] hello.txt
 [BACKUP] hello.txt
 [PATCHED] hello.txt
 [PATCHED] hello.txt
+[SESSION_SUMMARY] status=SUCCESS;strict=false;directories_succeeded=0;directories_failed=0;files_succeeded=1;files_failed=0;patches_applied=2;patches_failed=0;backups=1

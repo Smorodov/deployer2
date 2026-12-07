@@ -1,0 +1,11 @@
+<@ DPL leading blank line preservation regression @>
+<@PATCH@ 20261207103800 target.txt>
+SEARCH:
+
+needle
+OCCURRENCE: 1
+REPLACE:
+
+inserted
+MODE: EXACT
+<@ENDPATCH@ 20261207103800>

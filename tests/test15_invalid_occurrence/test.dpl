@@ -1,0 +1,11 @@
+<@ Stage 18: invalid occurrence must stop all changes @>
+<@FILE@ 20261206101500 generated.txt>
+This file must not be created.
+<@ENDFILE@ 20261206101500>
+<@PATCH@ 20261206101500 target.txt>
+SEARCH:
+Original content
+OCCURRENCE: 0
+REPLACE:
+Changed content
+<@ENDPATCH@ 20261206101500>

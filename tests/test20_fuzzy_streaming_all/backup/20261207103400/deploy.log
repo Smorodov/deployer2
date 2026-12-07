@@ -1,0 +1,4 @@
+[SESSION_STARTED] DEPLOYMENT SESSION: 20261207103400 | Working directory: C:\projects\deployer3_stage2\tests\test20_fuzzy_streaming_all | Script: test.dpl
+[BACKUP] target.txt
+[PATCHED] target.txt
+[SESSION_SUMMARY] status=SUCCESS;strict=false;directories_succeeded=0;directories_failed=0;files_succeeded=0;files_failed=0;patches_applied=1;patches_failed=0;backups=1

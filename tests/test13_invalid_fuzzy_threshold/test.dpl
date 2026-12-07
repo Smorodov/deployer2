@@ -1,0 +1,10 @@
+<@ DPL parser-hardening regression test @>
+<@PATCH@ 20261205092000 target.txt>
+SEARCH:
+Keep this text
+OCCURRENCE: 1
+REPLACE:
+Changed text
+MODE: FUZZY
+FUZZY_THRESHOLD: not-a-number
+<@ENDPATCH@ 20261205092000>

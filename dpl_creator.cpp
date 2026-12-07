@@ -11,6 +11,10 @@
 #include <cerrno>
 #include <cstring>
 #include <locale>
+#include <chrono>
+#include <cstdint>
+#include <limits>
+#include <functional>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -19,13 +23,13 @@
 #include <unistd.h>
 #endif
 
-#include <nlohmann/json.hpp>
+#include "config_json.hpp"
 #include "filescanner.hpp"
 
-#define DPL_CREATOR_VERSION "5.1"
+#define DPL_CREATOR_VERSION "5.2"
 
 namespace fs = std::filesystem;
-using json = nlohmann::json;
+using json = deployer_json::Value;
 
 struct FileEntry {
     fs::path path;
@@ -79,7 +83,7 @@ private:
     
     fs::path rootPath;
     
-    void parseConfig(const std::string& configPath) {
+    bool parseConfig(const std::string& configPath) {
         std::cout << "\n========================================" << std::endl;
         std::cout << "ЗАГРУЗКА КОНФИГУРАЦИИ (JSON)" << std::endl;
         std::cout << "========================================" << std::endl;
@@ -99,7 +103,7 @@ private:
             std::cout << "❌ Файл НЕ СУЩЕСТВУЕТ!" << std::endl;
             std::cout << "Использую настройки по умолчанию" << std::endl;
             std::cout << "========================================" << std::endl;
-            return;
+            return true;
         }
         
         std::cout << "✅ Файл существует (" << fs::file_size(cfgAbsolute) << " байт)" << std::endl;
@@ -109,16 +113,31 @@ private:
         if (!file.is_open()) {
             std::cout << "❌ Ошибка открытия файла!" << std::endl;
             std::cout << "========================================" << std::endl;
-            return;
+            return false;
         }
         
         json config;
         try {
-            file >> config;
-        } catch (const json::parse_error& e) {
-            std::cout << "❌ Ошибка парсинга JSON: " << e.what() << std::endl;
+            constexpr std::uintmax_t MaxConfigBytes = 4u * 1024u * 1024u;
+            const auto configSize = fs::file_size(cfgAbsolute);
+            if (configSize > MaxConfigBytes) {
+                std::cerr << "Ошибка: JSON-конфигурация превышает лимит 4 МиБ." << std::endl;
+                return false;
+            }
+            const std::string jsonText((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+            if (file.bad()) {
+                std::cerr << "Ошибка чтения JSON-конфигурации." << std::endl;
+                return false;
+            }
+            config = deployer_json::parse(jsonText);
+            if (config.type != json::Type::Object) {
+                std::cerr << "Ошибка: корень JSON-конфигурации должен быть объектом." << std::endl;
+                return false;
+            }
+        } catch (const std::exception& e) {
+            std::cout << "❌ Ошибка чтения или разбора JSON: " << e.what() << std::endl;
             std::cout << "========================================" << std::endl;
-            return;
+            return false;
         }
         
         // Читаем секцию general
@@ -213,13 +232,22 @@ private:
         for (const auto& d : excludeDirs) std::cout << d << " ";
         std::cout << std::endl;
         std::cout << "========================================" << std::endl;
+        if (outputFileName.empty()) {
+            std::cerr << "Ошибка: параметр general.output не может быть пустым." << std::endl;
+            return false;
+        }
+        if (patterns.empty()) {
+            std::cerr << "Ошибка: список include.patterns пуст или не содержит строковых шаблонов." << std::endl;
+            return false;
+        }
+        return true;
     }
     
-    void scanWithFileScanner(const fs::path& rootPath) {
+    bool scanWithFileScanner(const fs::path& rootDirectory) {
         std::cout << "\n========================================" << std::endl;
         std::cout << "СКАНИРОВАНИЕ ФАЙЛОВ (FileScanner)" << std::endl;
         std::cout << "========================================" << std::endl;
-        std::cout << "Корень: " << rootPath.u8string() << std::endl;
+        std::cout << "Корень: " << rootDirectory.u8string() << std::endl;
         if (patterns.size() == 1) {
             std::cout << "Шаблон: " << patterns[0] << std::endl;
         } else {
@@ -232,6 +260,8 @@ private:
         
         // Настраиваем фильтр исключений
         ExcludeFilter filter;
+        // При отключённых скрытых объектах не обходим скрытые каталоги вовсе.
+        if (!includeHidden) filter.add_directory_pattern(".*");
         for (const auto& filePattern : excludeFiles) {
             filter.add_file_pattern(filePattern);
         }
@@ -249,11 +279,16 @@ private:
             
             ScanOptions options;
             options.pattern = p;
-            options.root_path = rootPath;
+            options.root_path = rootDirectory;
             options.exclude_filter = filter;
             options.debug = debugMode;
             
             auto result = FileScanner::scan(options);
+            if (!result.complete) {
+                std::cerr << "Ошибка: обход каталога завершился не полностью; DPL не будет создан.\n";
+                for (const auto& error : result.errors) std::cerr << "  " << error << '\n';
+                return false;
+            }
             
             for (const auto& path : result.files) {
                 uniqueFiles.insert(path);
@@ -274,91 +309,131 @@ private:
         std::cout << "----------------------------------------" << std::endl;
         std::cout << "Найдено файлов: " << entries.size() << std::endl;
         std::cout << "========================================" << std::endl;
+        return true;
     }
     
-    std::string readTextFile(const fs::path& fullPath) {
+    bool readTextFile(const fs::path& fullPath, std::string& content) {
+        content.clear();
         std::ifstream file(fullPath, std::ios::binary);
         if (!file.is_open()) {
-            std::cerr << "Ошибка: не удалось открыть " << fullPath.u8string() << std::endl;
-            return "";
+            std::cerr << "Ошибка: не удалось открыть файл " << fullPath.u8string() << std::endl;
+            return false;
         }
-        
-        // Простая проверка на бинарный файл
-        char buffer[1024];
-        file.read(buffer, sizeof(buffer));
-        std::streamsize bytesRead = file.gcount();
-        bool isBinary = false;
-        for (std::streamsize i = 0; i < bytesRead; ++i) {
-            if (buffer[i] == '\0') { isBinary = true; break; }
+
+        content.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        if (file.bad()) {
+            std::cerr << "Ошибка чтения файла: " << fullPath.u8string() << std::endl;
+            content.clear();
+            return false;
         }
-        
-        if (isBinary) {
-            std::cerr << "Предупреждение: пропущен бинарный файл " << fullPath.u8string() << std::endl;
-            return "";
+        if (content.find('\0') != std::string::npos) {
+            std::cerr << "Ошибка: бинарный файл нельзя включить в текстовый DPL: "
+                      << fullPath.u8string() << std::endl;
+            content.clear();
+            return false;
         }
-        
-        file.clear();
-        file.seekg(0);
-        
-        std::string content;
-        std::string line;
-        bool firstLine = true;
-        while (std::getline(file, line)) {
-            if (!firstLine) content += "\n";
-            content += line;
-            firstLine = false;
+        return true;
+    }
+
+    bool publishAtomically(const fs::path& destination, const std::function<bool(std::ostream&)>& writer) {
+        const fs::path parent = destination.has_parent_path() ? destination.parent_path() : fs::current_path();
+        std::error_code ec;
+        if (!fs::exists(parent, ec) || ec || !fs::is_directory(parent, ec) || ec) {
+            std::cerr << "Ошибка: каталог назначения не существует или недоступен: " << parent.u8string() << std::endl;
+            return false;
         }
-        
-        file.clear();
-        file.seekg(-1, std::ios::end);
-        char lastChar;
-        if (file.get(lastChar) && lastChar == '\n') content += "\n";
-        
-        return content;
+
+        fs::path temporary;
+        std::ofstream output;
+        for (unsigned attempt = 0; attempt < 32; ++attempt) {
+            const auto ticks = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+            temporary = parent / (destination.filename().u8string() + ".tmp." + std::to_string(ticks) + "." + std::to_string(attempt));
+            if (fs::exists(temporary, ec)) { ec.clear(); continue; }
+            output.open(temporary, std::ios::binary | std::ios::out | std::ios::trunc);
+            if (output.is_open()) break;
+        }
+        if (!output.is_open()) {
+            std::cerr << "Ошибка: не удалось создать временный файл рядом с результатом." << std::endl;
+            return false;
+        }
+
+        const bool generatedOk = writer(output);
+        output.flush();
+        const bool writeOk = generatedOk && output.good();
+        output.close();
+        if (!writeOk || output.fail()) {
+            std::cerr << "Ошибка записи временного DPL-файла." << std::endl;
+            fs::remove(temporary, ec);
+            return false;
+        }
+
+#ifdef _WIN32
+        if (!MoveFileExW(temporary.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+            const DWORD error = GetLastError();
+            std::cerr << "Ошибка атомарной публикации DPL (Win32 " << error << ")." << std::endl;
+            fs::remove(temporary, ec);
+            return false;
+        }
+#else
+        fs::rename(temporary, destination, ec);
+        if (ec) {
+            std::cerr << "Ошибка атомарной публикации DPL: " << ec.message() << std::endl;
+            fs::remove(temporary, ec);
+            return false;
+        }
+#endif
+        return true;
     }
     
-    void writeDPLFile(const fs::path& rootPath, const std::string& outputFile) {
-        fs::path outputPathFile(outputFile);
-        std::ofstream dplFile(outputPathFile);
-        if (!dplFile.is_open()) {
-            std::cerr << "Ошибка: не удалось создать " << outputPathFile.u8string() << std::endl;
-            return;
+    bool writeDPLFile(const fs::path& rootDirectory, const std::string& outputFile) {
+        const time_t now = time(nullptr);
+        char timestamp[64]{};
+        const tm* local = std::localtime(&now);
+        if (!local || std::strftime(timestamp, sizeof(timestamp), "%b %d %Y %H:%M:%S", local) == 0) {
+            std::cerr << "Ошибка формирования временной метки." << std::endl;
+            return false;
         }
-        
-        time_t now = time(nullptr);
-        char timestamp[64];
-        strftime(timestamp, sizeof(timestamp), "%b %d %Y %H:%M:%S", localtime(&now));
-        std::string sessionTimestamp = getTimestamp();
-        
-        dplFile << "<@ DPL script generated by DPLCreator v" << DPL_CREATOR_VERSION << " @>\n";
-        dplFile << "<@ Session timestamp: " << sessionTimestamp << " @>\n";
-        dplFile << "<@ " << timestamp << " @>\n\n";
-        
+        const std::string sessionTimestamp = getTimestamp();
         std::cout << "\nSession timestamp: " << sessionTimestamp << std::endl;
-        std::cout << "Запись DPL-файла..." << std::endl;
-        
-        for (const auto& entry : entries) {
-            // Получаем относительный путь от корня проекта
-            std::string pathStr = fs::relative(entry.path, rootPath).u8string();
-            std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
-            
-            if (entry.isDirectory) {
-                dplFile << "<@DIR@ " << sessionTimestamp << " " << pathStr << ">\n";
-                std::cout << "  DIR: " << pathStr << std::endl;
-            } else {
-                dplFile << "<@FILE@ " << sessionTimestamp << " " << pathStr << ">\n";
-                std::string content = readTextFile(entry.path);
-                if (!content.empty()) {
-                    dplFile << content;
-                    if (content.back() != '\n') dplFile << "\n";
+        std::cout << "Запись DPL-файла во временный файл..." << std::endl;
+
+        const bool published = publishAtomically(fs::path(outputFile), [&](std::ostream& dpl) {
+            dpl << "<@ DPL script generated by DPLCreator v" << DPL_CREATOR_VERSION << " @>\n";
+            dpl << "<@ Session timestamp: " << sessionTimestamp << " @>\n";
+            dpl << "<@ " << timestamp << " @>\n\n";
+
+            for (const auto& entry : entries) {
+                std::error_code relativeError;
+                const fs::path relative = fs::relative(entry.path, rootDirectory, relativeError);
+                if (relativeError || relative.empty()) {
+                    std::cerr << "Ошибка вычисления относительного пути: " << entry.path.u8string() << std::endl;
+                    return false;
                 }
-                dplFile << "<@ENDFILE@ " << sessionTimestamp << ">\n\n";
-                std::cout << "  FILE: " << pathStr << std::endl;
+                std::string pathStr = relative.u8string();
+                std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
+
+                if (entry.isDirectory) {
+                    dpl << "<@DIR@ " << sessionTimestamp << " " << pathStr << ">\n";
+                    std::cout << "  DIR: " << pathStr << std::endl;
+                } else {
+                    std::string content;
+                    if (!readTextFile(entry.path, content)) return false;
+                    dpl << "<@FILE@ " << sessionTimestamp << " " << pathStr << ">\n";
+                    dpl.write(content.data(), static_cast<std::streamsize>(content.size()));
+                    if (content.empty() || content.back() != '\n') dpl << "\n";
+                    dpl << "<@ENDFILE@ " << sessionTimestamp << ">\n\n";
+                    std::cout << "  FILE: " << pathStr << std::endl;
+                }
+                if (!dpl.good()) {
+                    std::cerr << "Ошибка формирования содержимого DPL." << std::endl;
+                    return false;
+                }
             }
-        }
-        
-        dplFile.close();
-        
+            return dpl.good();
+        });
+        if (!published) return false;
+
+        const fs::path outputPathFile(outputFile);
         std::cout << "\n========================================" << std::endl;
         std::cout << "✓ DPL создан: " << outputPathFile.u8string() << std::endl;
         std::cout << "  Элементов: " << entries.size() << std::endl;
@@ -367,6 +442,7 @@ private:
         std::cout << "    - Файлов: " << std::count_if(entries.begin(), entries.end(),
             [](const FileEntry& e) { return !e.isDirectory; }) << std::endl;
         std::cout << "========================================" << std::endl;
+        return true;
     }
     
     std::string getExecutableName() {
@@ -391,18 +467,16 @@ public:
         executableName = getExecutableName();
     }
     
-    void generate(const std::string& projectPath, const std::string& configFile) {
+    bool generate(const std::string& projectPath, const std::string& configFile) {
         // Сохраняем корневой путь
         rootPath = fs::absolute(projectPath);
         
-        // Устанавливаем outputPath ДО вызова parseConfig
+        if (!parseConfig(configFile)) return false;
         outputPath = fs::absolute(outputFileName);
-        
-        parseConfig(configFile);
         
         if (!fs::exists(rootPath) || !fs::is_directory(rootPath)) {
             std::cerr << "Ошибка: путь " << rootPath.u8string() << " не существует" << std::endl;
-            return;
+            return false;
         }
         
         std::cout << "\n========================================" << std::endl;
@@ -416,10 +490,11 @@ public:
         entries.clear();
         
         // Используем FileScanner вместо ручного обхода
-        scanWithFileScanner(rootPath);
+        if (!scanWithFileScanner(rootPath)) return false;
         
         // Генерируем DPL-файл
-        writeDPLFile(rootPath, outputFileName);
+        if (!writeDPLFile(rootPath, outputPath.u8string())) return false;
+        return true;
     }
 };
 
@@ -441,7 +516,15 @@ int main(int argc, char* argv[]) {
     SetConsoleCP(CP_UTF8);
     if (setlocale(LC_ALL, ".UTF-8") == nullptr) setlocale(LC_ALL, "");
 #else
-    std::locale::global(std::locale("ru_RU.UTF-8"));
+    try {
+        std::locale::global(std::locale("ru_RU.UTF-8"));
+    } catch (const std::runtime_error&) {
+        try {
+            std::locale::global(std::locale("C.UTF-8"));
+        } catch (const std::runtime_error&) {
+            std::locale::global(std::locale::classic());
+        }
+    }
 #endif
     
     printVersion();
@@ -482,6 +565,5 @@ int main(int argc, char* argv[]) {
     std::cout << "  configFile  = \"" << configFile << "\"" << std::endl;
     std::cout << "========================================\n" << std::endl;
     
-    creator.generate(projectPath, configFile);
-    return 0;
+    return creator.generate(projectPath, configFile) ? 0 : 1;
 }

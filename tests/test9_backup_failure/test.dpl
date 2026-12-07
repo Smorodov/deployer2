@@ -1,0 +1,10 @@
+<@ Test 9: Backup failure must not modify the source @>
+<@ Session timestamp: 20260521120009 @>
+
+<@PATCH@ 20260521120009 test.txt>
+SEARCH:
+ORIGINAL CONTENT
+OCCURRENCE: 1
+REPLACE:
+MODIFIED CONTENT
+<@ENDPATCH@ 20260521120009>

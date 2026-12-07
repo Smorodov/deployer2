@@ -1,0 +1,20 @@
+<@ DPL streaming IGNORE_WS selected occurrences and repeated replacement regression @>
+<@ Session timestamp: 20261207102900 @>
+
+<@PATCH@ 20261207102900 target.txt>
+SEARCH:
+alpha beta
+OCCURRENCE: [2,LAST]
+REPLACE:
+X
+MODE: IGNORE_WS
+<@ENDPATCH@ 20261207102900>
+
+<@PATCH@ 20261207102900 target.txt>
+SEARCH:
+X
+OCCURRENCE: ALL
+REPLACE:
+Y
+MODE: IGNORE_WS
+<@ENDPATCH@ 20261207102900>

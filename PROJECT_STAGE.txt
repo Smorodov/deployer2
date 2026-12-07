@@ -1,0 +1,28 @@
+Deployer 3 — Stage 40: заключительный аудит качества
+
+Последняя зелёная контрольная точка: Stage 39. Stage 40 ожидает Windows UCRT64 validation.
+
+Проверки:
+- Linux GCC 14.2 Release: успешно.
+- CTest: 17/17.
+- Integration regression: 22/22.
+- Корневой test.sh: TEST_RESULT=SUCCESS.
+- Windows MSYS2 UCRT64: пользователь подтвердил TEST_RESULT=SUCCESS.
+
+Изменения Stage 39:
+- Добавлена компактная запись [SESSION_SUMMARY] в backup/<timestamp>/deploy.log.
+- Сводка содержит статус, strict, счётчики успешных/неудачных DIR и FILE, PATCH и число резервных копий.
+- Ошибка записи сводки приводит к предупреждению и ненулевому коду завершения.
+- Добавлена интеграционная проверка наличия сводки.
+
+Изменения Stage 40:
+- Исправлен тест JSON UTF-8: вход с усечённой последовательностью теперь действительно заканчивается после байтов UTF-8, а не содержит закрывающую кавычку, которая корректно диагностируется как неверный continuation byte.
+- Исправлены предупреждения компилятора в FUZZY matcher (неоднозначное форматирование и неявное преобразование size_t в double).
+- Имена счётчиков SESSION_SUMMARY уточнены: directories_succeeded и files_succeeded, поскольку существующий каталог/перезаписываемый файл также считаются успешно обработанной командой.
+- Обновлены документы и статус контрольной точки.
+
+Проверки Stage 40:
+- Linux GCC 14.2 Release CTest: 17/17.
+- Debug ASan + UBSan + LeakSanitizer CTest: 17/17.
+- Сборка с -Wall -Wextra -Wpedantic -Wconversion -Wshadow: без предупреждений.
+- Windows UCRT64: ожидается TEST_RESULT=SUCCESS пользователя.

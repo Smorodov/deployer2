@@ -1,0 +1,9 @@
+<@ Stage 18: missing REPLACE must stop all changes @>
+<@FILE@ 20261206101600 generated.txt>
+This file must not be created.
+<@ENDFILE@ 20261206101600>
+<@PATCH@ 20261206101600 target.txt>
+SEARCH:
+Original content
+OCCURRENCE: 1
+<@ENDPATCH@ 20261206101600>

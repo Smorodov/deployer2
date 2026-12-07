@@ -1,0 +1,11 @@
+<@ DPL streaming IGNORE_WS regression: long whitespace across chunks @>
+<@ Session timestamp: 20261207102800 @>
+
+<@PATCH@ 20261207102800 target.txt>
+SEARCH:
+alpha beta
+OCCURRENCE: ALL
+REPLACE:
+X
+MODE: IGNORE_WS
+<@ENDPATCH@ 20261207102800>

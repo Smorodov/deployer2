@@ -1,0 +1,2 @@
+[SESSION_STARTED] DEPLOYMENT SESSION: 20260521120010 | Working directory: C:\projects\deployer3_stage2\tests\test10_file_failure_exit_code | Script: test.dpl
+[SESSION_SUMMARY] status=PARTIAL;strict=false;directories_succeeded=1;directories_failed=0;files_succeeded=0;files_failed=1;patches_applied=0;patches_failed=0;backups=0

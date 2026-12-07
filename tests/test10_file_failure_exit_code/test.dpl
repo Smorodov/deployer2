@@ -1,0 +1,8 @@
+<@ Test 10: File creation failure must return nonzero @>
+<@ Session timestamp: 20260521120010 @>
+
+<@DIR@ 20260521120010 blocked>
+
+<@FILE@ 20260521120010 blocked>
+This cannot replace a directory
+<@ENDFILE@ 20260521120010>

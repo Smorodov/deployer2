@@ -6,38 +6,10 @@
 #include <vector>
 #include <functional>
 #include <unordered_set>
-#include <wildcards/matcher.hpp>
-#include <cx/string_view.hpp>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
+#include <regex>
+#include <system_error>
 
 namespace fs = std::filesystem;
-
-// ============================================================
-// UTILITY: filesystem helpers (UTF-8 support)
-// ============================================================
-
-#ifdef _WIN32
-inline std::wstring to_wide(const std::string& utf8) {
-    if (utf8.empty()) return std::wstring();
-    int size = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
-    std::wstring result(size, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &result[0], size);
-    result.resize(size - 1);
-    return result;
-}
-
-inline std::string to_utf8(const std::wstring& wide) {
-    if (wide.empty()) return std::string();
-    int size = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string result(size, '\0');
-    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, &result[0], size, nullptr, nullptr);
-    result.resize(size - 1);
-    return result;
-}
-#endif
 
 // ============================================================
 // EXCLUDE FILTER
@@ -55,9 +27,16 @@ public:
     bool has_exclusions() const;
 
 private:
-    std::vector<std::string> file_patterns_;
-    std::vector<std::string> directory_patterns_;
-    bool matches_any(const std::string& name, const std::vector<std::string>& patterns) const;
+    struct CompiledPattern {
+        std::string raw_pattern;
+        std::regex expression;
+        bool valid = false;
+        explicit CompiledPattern(const std::string& pattern);
+        bool matches(const std::string& name) const;
+    };
+    std::vector<CompiledPattern> file_patterns_;
+    std::vector<CompiledPattern> directory_patterns_;
+    bool matches_any(const std::string& name, const std::vector<CompiledPattern>& patterns) const;
 };
 
 // ============================================================
@@ -68,7 +47,11 @@ class PathMatcher {
 public:
     struct Segment {
         std::string raw_pattern;
-        bool is_exact;
+        bool is_exact = false;
+        std::regex expression;
+        bool expression_valid = false;
+        Segment() = default;
+        Segment(const std::string& pattern, bool exact);
         bool matches(const std::string& name) const;
     };
     
@@ -83,7 +66,7 @@ public:
 private:
     static std::vector<std::string> split_path(const std::string& path);
     static bool has_wildcards(const std::string& str);
-    static std::wstring normalize_pattern(const std::wstring& pattern);
+    static std::string normalize_pattern(const std::string& pattern);
     
     std::vector<Segment> segments_;
 };
@@ -101,6 +84,9 @@ struct ScanOptions {
 
 struct ScanResult {
     std::vector<fs::path> files;
+    // false означает, что хотя бы одна часть дерева не была прочитана.
+    bool complete = true;
+    std::vector<std::string> errors;
     size_t count() const { return files.size(); }
 };
 
@@ -114,19 +100,8 @@ public:
                            const fs::path& root_path = fs::current_path());
 
 private:
-    // Внутренние типы
-    struct TreeNode {
-        fs::path path;
-        std::vector<TreeNode> children;
-        bool is_leaf;
-        bool is_recursive;
-        bool should_collect_files;
-        size_t segment_index;
-        bool is_excluded;
-        
-        TreeNode() : is_leaf(false), is_recursive(false), should_collect_files(false), segment_index(0), is_excluded(false) {}
-    };
-    
+    // Внутренние методы обхода. Каталоги обрабатываются сразу,
+    // без промежуточного дерева TreeNode.
     using Callback = std::function<void(const fs::path&)>;
     
     // Приватный конструктор
@@ -134,9 +109,9 @@ private:
     
     // Приватные методы
     void scan_impl(const fs::path& root_path, Callback callback, bool debug);
-    TreeNode build_tree(const fs::path& current_path, size_t segment_index, bool debug);
-    void collect_files(TreeNode& node, bool debug);
-    bool is_directory(const fs::directory_entry& entry) const;
+    void scan_directory(const fs::path& current_path, size_t segment_index, bool debug);
+    void collect_files(const fs::path& directory, size_t pattern_segment, bool match_name, bool debug);
+    void record_error(const fs::path& path, const std::error_code& error);
     
     // Приватные поля
     PathMatcher path_matcher_;
@@ -144,6 +119,8 @@ private:
     std::vector<fs::path> results_;
     Callback callback_;
     std::unordered_set<std::string> visited_;
+    bool complete_ = true;
+    std::vector<std::string> errors_;
 };
 
 #endif // FILESCANNER_HPP

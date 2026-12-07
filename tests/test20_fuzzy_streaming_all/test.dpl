@@ -1,0 +1,13 @@
+<@ DPL script generated for Stage 34 streaming FUZZY regression @>
+<@ Session timestamp: 20261207103400 @>
+<@ 2026-12-07 10:34:00 @>
+
+<@PATCH@ 20261207103400 target.txt>
+SEARCH:
+needle text
+OCCURRENCE: ALL
+REPLACE:
+REPLACEMENT_IS_LONGER_THAN_THE_ORIGINAL
+MODE: FUZZY
+FUZZY_THRESHOLD: 0.0
+<@ENDPATCH@ 20261207103400>

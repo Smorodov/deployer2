@@ -3,13 +3,13 @@ echo TEST 2: Replace second occurrence
 if exist test.txt del test.txt
 ..\..\build\deployer.exe test.dpl
 if errorlevel 1 exit /b 1
-findstr /b /c:"Line 2: Goodbye World" test.txt >nul
+..\..\build\compare_files.exe line-equals test.txt "Line 2: Goodbye World"
 if errorlevel 1 exit /b 1
-findstr /b /c:"Line 1: Hello World" test.txt >nul
+..\..\build\compare_files.exe line-equals test.txt "Line 1: Hello World"
 if errorlevel 1 exit /b 1
-findstr /b /c:"Line 3: Hello World" test.txt >nul
+..\..\build\compare_files.exe line-equals test.txt "Line 3: Hello World"
 if errorlevel 1 exit /b 1
-findstr /b /c:"Line 4: Hello World" test.txt >nul
+..\..\build\compare_files.exe line-equals test.txt "Line 4: Hello World"
 if errorlevel 1 exit /b 1
 echo PASSED
 exit /b 0

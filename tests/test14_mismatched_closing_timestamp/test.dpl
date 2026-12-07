@@ -1,0 +1,4 @@
+<@ DPL parser-hardening regression test @>
+<@FILE@ 20261205093000 target.txt>
+This content must not be written.
+<@ENDFILE@ 20261205093001>

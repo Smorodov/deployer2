@@ -1,34 +1,35 @@
-# clatexmath runtime generated files
-macro.txt
-rp.txt
-symbols.txt
+# Build outputs
+/build/
+/build-*/
+/audit-build/
+/cmake-build-*/
 
-# meson
-_build/
+# Generated executables and object files
+*.exe
+*.o
+*.obj
+*.a
+*.lib
 
-#ignore obj
-obj/
+# Runtime output and local test/benchmark protocols
+/test_results.log
+/build_results.log
+/benchmark_results.log
+/filescanner_benchmark.csv
+/patch_search_benchmark.csv
+/stage*_test_results.log
+/patch_search_benchmark.log
 
-#ignore bin
-bin/
+# Deployer runtime data
+/backup/
+/logs/
+
+# IDE and platform metadata
+.vscode/
+.idea/
+.vs/
+.DS_Store
 *.cbp
 *.depend
 *.layout
 /CppCheckResults.xml
-.DS_Store
-docs/
-doxyfile
-build/
-src/doc
-src/Doxyfile
-.vscode/
-prebuilt-scripts/
-.idea
-cmake-build-*
-.vs
-init.cmd
-deployer.exe
-dpl_creator.exe
-dplcreator.cfg
-patch.dpl
-run_patch.cmd

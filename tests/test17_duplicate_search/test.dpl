@@ -1,0 +1,13 @@
+<@ Stage 18: duplicate SEARCH must stop all changes @>
+<@FILE@ 20261206101700 generated.txt>
+This file must not be created.
+<@ENDFILE@ 20261206101700>
+<@PATCH@ 20261206101700 target.txt>
+SEARCH:
+Original content
+SEARCH:
+Different content
+OCCURRENCE: 1
+REPLACE:
+Changed content
+<@ENDPATCH@ 20261206101700>
